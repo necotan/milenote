@@ -105,12 +105,17 @@ For details on adding and applying migrations and handling drift, see [manuals/s
 ## Tech Stack & Credits
 This project is built with the following technologies and open-source libraries.
 
-- **Framework**: [Next.js](https://nextjs.org/) (App Router) / [React](https://react.dev/)
+- **Framework**: [Next.js](https://nextjs.org/) (App Router) / [React](https://react.dev/) / [TypeScript](https://www.typescriptlang.org/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/) (v4)
-- **Database & Auth**: [Supabase](https://supabase.com/)
-- **UI Components**: [shadcn/ui](https://ui.shadcn.com/)
+- **Backend**: [Supabase](https://supabase.com/) (Auth, PostgreSQL, Storage)
+- **Data Fetching**: [SWR](https://swr.vercel.app/)
+- **UI Components**: [shadcn/ui](https://ui.shadcn.com/) / [Radix UI](https://www.radix-ui.com/)
 - **Charts**: [Recharts](https://recharts.org/)
 - **Icons**: [Lucide React](https://lucide.dev/) (Licensed under ISC)
+- **Toasts**: [Sonner](https://sonner.emilkowal.ski/)
+- **Theme**: [next-themes](https://github.com/pacocoursey/next-themes)
+- **i18n**: Custom implementation (Japanese / English)
+- **PWA**: Web App Manifest (installable to the home screen)
 - **Hosting**: [Vercel](https://vercel.com/)
 
 ## Project Structure

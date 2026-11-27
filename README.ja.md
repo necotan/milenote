@@ -105,12 +105,17 @@ migrationの追加・適用・ドリフト対処などの詳しい運用手順�
 ## 技術スタック・クレジット
 このプロジェクトは以下の優れた技術およびオープンソースライブラリを使用して構築されています。
 
-- **Framework**: [Next.js](https://nextjs.org/) (App Router) / [React](https://react.dev/)
+- **Framework**: [Next.js](https://nextjs.org/) (App Router) / [React](https://react.dev/) / [TypeScript](https://www.typescriptlang.org/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/) (v4)
-- **Database & Auth**: [Supabase](https://supabase.com/)
-- **UI Components**: [shadcn/ui](https://ui.shadcn.com/)
+- **Backend**: [Supabase](https://supabase.com/) (Auth, PostgreSQL, Storage)
+- **Data Fetching**: [SWR](https://swr.vercel.app/)
+- **UI Components**: [shadcn/ui](https://ui.shadcn.com/) / [Radix UI](https://www.radix-ui.com/)
 - **Charts**: [Recharts](https://recharts.org/)
 - **Icons**: [Lucide React](https://lucide.dev/) (Licensed under ISC)
+- **Toasts**: [Sonner](https://sonner.emilkowal.ski/)
+- **Theme**: [next-themes](https://github.com/pacocoursey/next-themes)
+- **i18n**: 自前実装 (日本語 / 英語)
+- **PWA**: Web App Manifest (ホーム画面に追加可能)
 - **Hosting**: [Vercel](https://vercel.com/)
 
 ## プロジェクト構成
