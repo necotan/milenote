@@ -80,7 +80,7 @@ The app runs locally with Next.js and Supabase. Follow the steps below to set it
    # Start Docker Desktop first
    npx supabase login
    npx supabase link --project-ref <your_project_id>
-   npx supabase db push
+   npx supabase db push --remote
    ```
    This applies the SQL files in `supabase/migrations/` in order and creates all tables, functions, triggers, RLS policies, Storage buckets, and Storage policies.
 

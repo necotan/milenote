@@ -12,6 +12,8 @@ Always make changes through a migration file. Use the Dashboard SQL Editor **onl
 
 Why: running SQL directly in the Dashboard makes the remote database drift from the local migration files, so the schema can no longer be reproduced in another environment or tracked in Git.
 
+Since Supabase CLI 3, `db push`, `db pull`, `migration list`, and `migration repair` target the local database unless you pass `--remote`. Add `--remote` whenever you work on the production database, as the commands in this guide do.
+
 ---
 
 ## Normal flow: changing the database
@@ -50,7 +52,7 @@ Before `db push`, double-click `scripts/backup.cmd` to back up the production da
 ### 4. Apply to the remote database
 
 ```bash
-npx supabase db push
+npx supabase db push --remote
 ```
 
 Unapplied migration files run in order.
@@ -71,7 +73,7 @@ Use this when only the remote database was changed and no longer matches the loc
 ### 1. Detect drift
 
 ```bash
-npx supabase migration list
+npx supabase migration list --remote
 ```
 
 If the `Local` and `Remote` columns do not match, the schema has drifted.
@@ -86,7 +88,7 @@ If the `Local` and `Remote` columns do not match, the schema has drifted.
 ### 2. Pull the remote changes into a migration
 
 ```bash
-npx supabase db pull
+npx supabase db pull --remote
 ```
 
 -> The difference is written to a new migration file.
@@ -105,12 +107,12 @@ git commit -m "add: migration for changes made in the Dashboard"
 Use this when the contents of a new migration file are **already in the remote database**.
 
 ```bash
-npx supabase migration repair --status applied <timestamp>
+npx supabase migration repair --status applied <timestamp> --remote
 ```
 
 Example:
 ```bash
-npx supabase migration repair --status applied 20260522022447
+npx supabase migration repair --status applied 20260522022447 --remote
 ```
 
 Without this, the next `db push` treats the file as unapplied and runs it again.
@@ -127,7 +129,7 @@ npm install
 # Start Docker Desktop first
 npx supabase login
 npx supabase link --project-ref <project_id>
-npx supabase db push    # applies the migrations
+npx supabase db push --remote    # applies the migrations
 ```
 
 This reproduces the current schema.
@@ -140,11 +142,11 @@ This reproduces the current schema.
 |---|---|
 | Create a migration | `npx supabase migration new <slug>` |
 | Back up the production database | Double-click `scripts/backup.cmd` |
-| Apply to the remote | `npx supabase db push` |
-| Pull the remote state | `npx supabase db pull` |
-| Check what is applied | `npx supabase migration list` |
-| Mark as applied in the history | `npx supabase migration repair --status applied <timestamp>` |
-| Mark as unapplied in the history | `npx supabase migration repair --status reverted <timestamp>` |
+| Apply to the remote | `npx supabase db push --remote` |
+| Pull the remote state | `npx supabase db pull --remote` |
+| Check what is applied | `npx supabase migration list --remote` |
+| Mark as applied in the history | `npx supabase migration repair --status applied <timestamp> --remote` |
+| Mark as unapplied in the history | `npx supabase migration repair --status reverted <timestamp> --remote` |
 | Link to the remote | `npx supabase link --project-ref <id>` |
 
 ---
