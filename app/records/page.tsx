@@ -32,6 +32,8 @@ import { IconButton } from "@/components/ui/IconButton"
 import { ModalCard } from "@/components/ui/ModalCard"
 import { ExpandableNote } from "@/components/ui/ExpandableNote"
 import RecurringTab from "@/components/RecurringTab"
+import { ReceiptScanButton } from "@/components/ReceiptScanButton"
+import type { ParsedFuelReceipt } from "@/lib/receipt/parseFuelReceipt"
 import { SUB_CATEGORIES, type SubCategorySlug } from "@/lib/subcategories"
 import { FILL_TYPES, getFillTypeLabelKey, getFuelUnit, type FillType } from "@/lib/fuelTypes"
 import { deriveFuelUnitPrice } from "@/lib/fuelUnitPrice"
@@ -125,6 +127,7 @@ type RecordFormProps = {
   memo: string
   setMemo: (value: string) => void
   onFuelFieldChange: (field: FuelCalcField, value: string) => void
+  onReceiptScanned: (result: ParsedFuelReceipt) => void
   entryIc: string
   setEntryIc: (value: string) => void
   exitIc: string
@@ -156,6 +159,7 @@ const RecordForm = ({
   fillType, setFillType,
   memo, setMemo,
   onFuelFieldChange,
+  onReceiptScanned,
   entryIc, setEntryIc,
   exitIc, setExitIc,
   intervalMonths, setIntervalMonths,
@@ -231,6 +235,9 @@ const RecordForm = ({
             </FormSection>
 
             <FormSection icon={Fuel} title={fuelFieldText.info} divided="mobile">
+              {/* 読み取りロジックはガソリン・軽油の L 単位のレシートが前提 */}
+              {fuelUnit === "l" && <ReceiptScanButton onScanned={onReceiptScanned} carFuelType={selectedCar?.fuel_type} />}
+
               <div className="space-y-2">
                 <Label>{fuelFieldText.fillTypeLabel}</Label>
                 <SegmentedToggle
@@ -573,6 +580,13 @@ function RecordsPageInner() {
         setFuelUnitPrice(deriveFuelUnitPrice(total, liters))
       }
     }
+  }
+
+  // 3項目とも埋まるので handleFuelFieldChange の相互計算は通さず、レシートの値をそのまま入れる
+  const handleReceiptScanned = (result: ParsedFuelReceipt) => {
+    setFuelAmount(String(result.liters))
+    setFuelUnitPrice(String(result.unitPrice))
+    setAmount(String(result.amount))
   }
 
   const resetForm = () => {
@@ -919,6 +933,7 @@ function RecordsPageInner() {
           fillType={fillType} setFillType={setFillType}
           memo={memo} setMemo={setMemo}
           onFuelFieldChange={handleFuelFieldChange}
+          onReceiptScanned={handleReceiptScanned}
           entryIc={entryIc} setEntryIc={setEntryIc}
           exitIc={exitIc} setExitIc={setExitIc}
           intervalMonths={intervalMonths} setIntervalMonths={setIntervalMonths}
@@ -944,6 +959,7 @@ function RecordsPageInner() {
           fillType={fillType} setFillType={setFillType}
           memo={memo} setMemo={setMemo}
           onFuelFieldChange={handleFuelFieldChange}
+          onReceiptScanned={handleReceiptScanned}
           entryIc={entryIc} setEntryIc={setEntryIc}
           exitIc={exitIc} setExitIc={setExitIc}
           intervalMonths={intervalMonths} setIntervalMonths={setIntervalMonths}
