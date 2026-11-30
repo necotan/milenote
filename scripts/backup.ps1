@@ -57,17 +57,17 @@ Write-Host "Destination: $dir"
 Write-Host ""
 
 Write-Host "[1/3] Dumping the schema..." -ForegroundColor Cyan
-npx supabase db dump --linked -f "$dir\schema.sql"
+npx supabase db dump --remote -f "$dir\schema.sql"
 if ($LASTEXITCODE -ne 0) { Stop-Backup "Could not dump the schema." }
 
 Write-Host "[2/3] Dumping the data..." -ForegroundColor Cyan
-npx supabase db dump --linked --data-only -f "$dir\data.sql"
+npx supabase db dump --remote --data-only -f "$dir\data.sql"
 if ($LASTEXITCODE -ne 0) { Stop-Backup "Could not dump the data." }
 
 Write-Host "[3/3] Copying the car photos..." -ForegroundColor Cyan
 # storage cp は保存先の "C:" をコピー元の "ss:" と同じ URL のスキームとして解釈して失敗するため、リポジトリからの相対パスで渡す
 $storageDst = [System.IO.Path]::GetRelativePath($repo, "$dir\storage")
-npx supabase storage cp -r ss:///cars "$storageDst" --linked --experimental
+npx supabase storage cp -r ss:///cars "$storageDst" --remote --experimental
 if ($LASTEXITCODE -ne 0) { Stop-Backup "Could not copy the car photos." }
 
 $dataFile = Get-Item "$dir\data.sql" -ErrorAction SilentlyContinue

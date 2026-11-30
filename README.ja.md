@@ -80,7 +80,7 @@
    # Docker Desktop を起動しておく
    npx supabase login
    npx supabase link --project-ref <your_project_id>
-   npx supabase db push
+   npx supabase db push --remote
    ```
    これで `supabase/migrations/` 以下のSQLが順番に適用され、テーブル・関数・トリガー・RLSポリシー・Storageバケット・ポリシーが全て作成されます。
 

@@ -12,6 +12,8 @@ milenote の Supabase データベーススキーマは `supabase/migrations/` �
 
 理由：Dashboard で直接実行するとローカルの migration ファイルとリモートDBにズレ（ドリフト）が生じ、別環境での再現や Git 上の履歴管理ができなくなります。
 
+Supabase CLI 3 から、`db push`、`db pull`、`migration list`、`migration repair` は `--remote` を付けないとローカルのDBを対象にします。本番DBを操作するときは、本書のコマンドのように必ず `--remote` を付けてください。
+
 ---
 
 ## 通常フロー：DBに変更を加える
@@ -50,7 +52,7 @@ ALTER TABLE public.cars ADD COLUMN nickname text;
 ### 4. リモートに適用
 
 ```bash
-npx supabase db push
+npx supabase db push --remote
 ```
 
 未適用の migration ファイルが順番に実行されます。
@@ -71,7 +73,7 @@ git commit -m "add: nickname column to cars table"
 ### 1. ドリフト検知
 
 ```bash
-npx supabase migration list
+npx supabase migration list --remote
 ```
 
 `Local` と `Remote` 列がズレていればドリフト発生中。
@@ -86,7 +88,7 @@ npx supabase migration list
 ### 2. リモートの変更を migration として取り込み
 
 ```bash
-npx supabase db pull
+npx supabase db pull --remote
 ```
 
 -> 差分が新しい migration ファイルとして生成されます。
@@ -105,12 +107,12 @@ git commit -m "add: migration for changes made in the Dashboard"
 新しい migration ファイルの内容が**既にリモートに反映済み**の場合に使用。
 
 ```bash
-npx supabase migration repair --status applied <timestamp>
+npx supabase migration repair --status applied <timestamp> --remote
 ```
 
 例：
 ```bash
-npx supabase migration repair --status applied 20260522022447
+npx supabase migration repair --status applied 20260522022447 --remote
 ```
 
 これをしないと、次回 `db push` 時に未適用と判定されて再実行されます。
@@ -127,7 +129,7 @@ npm install
 # Docker Desktop を起動しておく
 npx supabase login
 npx supabase link --project-ref <project_id>
-npx supabase db push    # migration が適用される
+npx supabase db push --remote    # migration が適用される
 ```
 
 これで現行と同じスキーマが再現できます。
@@ -140,11 +142,11 @@ npx supabase db push    # migration が適用される
 |---|---|
 | 新規migration作成 | `npx supabase migration new <slug>` |
 | 本番DBのバックアップ | `scripts/backup.cmd` をダブルクリック |
-| リモートに適用 | `npx supabase db push` |
-| リモートの状態を取り込み | `npx supabase db pull` |
-| 適用状況確認 | `npx supabase migration list` |
-| 履歴を「適用済み」に修正 | `npx supabase migration repair --status applied <timestamp>` |
-| 履歴を「未適用」に戻す | `npx supabase migration repair --status reverted <timestamp>` |
+| リモートに適用 | `npx supabase db push --remote` |
+| リモートの状態を取り込み | `npx supabase db pull --remote` |
+| 適用状況確認 | `npx supabase migration list --remote` |
+| 履歴を「適用済み」に修正 | `npx supabase migration repair --status applied <timestamp> --remote` |
+| 履歴を「未適用」に戻す | `npx supabase migration repair --status reverted <timestamp> --remote` |
 | リモートとlink | `npx supabase link --project-ref <id>` |
 
 ---
