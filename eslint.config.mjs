@@ -67,6 +67,13 @@ const eslintConfig = defineConfig([
       "no-restricted-syntax": "off",
     },
   },
+  {
+    // レシートの印字(油種名、円など)を照合する文字列で、UI の文言ではない
+    files: ["lib/receipt/parseFuelReceipt.ts", "lib/receipt/parseFuelReceipt.test.ts"],
+    rules: {
+      "no-restricted-syntax": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

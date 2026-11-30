@@ -202,6 +202,15 @@
     "unit_price": "Price per L",
     "fuel_amount": "Volume (L)",
     "total_amount": "Total",
+    "receipt_scan": "Scan receipt",
+    "receipt_scan_hint": "Read on your device. Never uploaded.",
+    "receipt_scanning": "Reading the receipt. The first scan takes longer while the reading data loads.",
+    "receipt_scanning_short": "Reading...",
+    "receipt_scanned": "Filled in from the receipt. Compare the values with the receipt before saving.",
+    "receipt_scanned_needs_review": "Some values were calculated. Compare the price and total with the receipt before saving.",
+    "receipt_scan_failed": "Couldn't read the fuel details. Please enter them manually.",
+    "receipt_scan_error": "Reading failed. Check your connection and try again.",
+    "receipt_fuel_type_mismatch": "The fuel type on the receipt ({{receipt}}) differs from the car's setting ({{car}}).",
     "entry_ic": "Entry IC",
     "entry_ic_placeholder": "Tokyo IC",
     "exit_ic": "Exit IC",
@@ -503,7 +512,7 @@
     "title": "Privacy Policy",
     "back": "Back",
     "last_updated": "Last updated",
-    "updated_date": "October 15, 2026",
+    "updated_date": "November 30, 2026",
     "intro": "This Privacy Policy (the \"Policy\") describes how \"Milenote\" (the \"Service\"), a vehicle maintenance cost and expense management application provided by {{operator}} (the \"Operator\"), handles users' information.",
     "operator": "necotan",
     "article": "Section {{n}}",
@@ -518,7 +527,7 @@
       },
       "external": {
         "heading": "Use of External Services",
-        "body": "The Service uses Supabase as its database, authentication platform, and file storage, Vercel as its hosting environment, and Google (Gmail) to send registration confirmation and password reset emails. Users' information is stored and processed on these services. The handling of information on each service is subject to the privacy policy established by its respective provider."
+        "body": "The Service uses Supabase as its database, authentication platform, and file storage, Vercel as its hosting environment, and Google (Gmail) to send registration confirmation and password reset emails. Users' information is stored and processed on these services. When the receipt scan feature is used, the Service also downloads text recognition programs and data from jsDelivr. jsDelivr receives connection information such as the user's IP address, but receipt images are processed only on the user's device and are never sent to or stored by jsDelivr, the Operator, or any other party. The handling of information on each service is subject to the privacy policy established by its respective provider."
       },
       "images": {
         "heading": "Handling of Vehicle Images",

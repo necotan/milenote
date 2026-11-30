@@ -1,6 +1,6 @@
 // cars.fuel_type の識別子スラッグ定義
 
-type FuelTypeSlug =
+export type FuelTypeSlug =
   | "regular"
   | "premium"
   | "diesel"

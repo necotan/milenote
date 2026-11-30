@@ -28,6 +28,12 @@ Security decisions and the rules that keep them true. Report vulnerabilities as 
 - Because of that, every upload goes through `utils/stripImageMetadata.ts`, which re-encodes the image as JPEG to drop EXIF (including GPS) and keeps it at 5 MB or less. The bucket enforces the same limits (`image/jpeg`, 5 MB).
 - Paths are `{user_id}/{car_id}-{timestamp}.jpg`. Listing is limited to the owner's folder by `cars_objects_owner_select`.
 
+## Receipt OCR
+
+- The fuel form's receipt scan (`components/ReceiptScanButton.tsx`, `lib/receipt/`) runs Tesseract.js in a Web Worker on the device. Receipts carry partial card numbers and loyalty member IDs, so the image is never uploaded or stored: it is decoded into a canvas, read, and released. Do not add a server-side or cloud OCR fallback.
+- Read values only fill the form. Nothing is saved until the user submits it.
+- Tesseract.js loads its worker script, WASM core, and `jpn` / `eng` language data from jsDelivr at version-pinned URLs. This is the app's only third-party script; it runs only after the user starts a scan. A `script-src` CSP must allow `cdn.jsdelivr.net`, `blob:` workers, and `'wasm-unsafe-eval'`, or the assets must be self-hosted.
+
 ## Output and input handling
 
 - No `dangerouslySetInnerHTML` and no HTML built from user input. React escaping is the main XSS defense.

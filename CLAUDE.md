@@ -24,7 +24,7 @@ milenote: a car maintenance-cost tracking app (Next.js App Router + Supabase).
 - `npm run lint`: ESLint (warnings fail too)
 - `npm run typecheck`: type check
 - `npx supabase <command>`: Supabase CLI (see `manuals/supabase_migrations.md`)
-- There is no test suite.
+- `npm test`: unit tests (`lib/**/*.test.ts`) with `node --test`. Node runs the `.ts` files directly, so tested modules may use only `import type` from `@/` paths.
 
 ## After every change
 
