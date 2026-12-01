@@ -22,6 +22,17 @@ export function getOwnershipStartYear(
   return years.length > 0 ? Math.min(...years) : null
 }
 
+/** 年別推移に並べる年を古い順に返す。所有開始年から今年までを基本とし、短すぎるとグラフにならず、長すぎると年ラベルが読めないため件数を min〜max に収める */
+export function getYearlyRange(
+  currentYear: number,
+  ownershipStartYear: number | null,
+  { min, max }: { min: number; max: number },
+): number[] {
+  const owned = ownershipStartYear === null ? 0 : currentYear - ownershipStartYear + 1
+  const count = Math.min(Math.max(owned, min), max)
+  return Array.from({ length: count }, (_, i) => currentYear - (count - 1 - i))
+}
+
 export function getYearRowState(
   year: number,
   ownershipStartYear: number | null,
