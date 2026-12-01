@@ -20,6 +20,9 @@
 # production
 /build
 
+# scripts/copyTesseractAssets.mjs が node_modules からコピーする OCR の配信ファイル
+/public/tesseract/
+
 # misc
 .DS_Store
 *.pem
