@@ -25,6 +25,7 @@
 ## Features
 - **Car maintenance costs**: Track fuel, insurance, inspections, maintenance, and other car expenses in one place
 - **Recurring expenses**: Record and manage regular payments such as subscriptions and loans
+- **Receipt scan**: Read the fuel volume, unit price, and total from a fuel receipt photo and fill in the form. The photo is read on the device and never uploaded
 - **Stats and charts**: See monthly and yearly spending in charts
 - **Responsive**: UI/UX designed to work well on both smartphones and PCs
 
@@ -112,6 +113,7 @@ This project is built with the following technologies and open-source libraries.
 - **UI Components**: [shadcn/ui](https://ui.shadcn.com/) / [Radix UI](https://www.radix-ui.com/)
 - **Charts**: [Recharts](https://recharts.org/)
 - **Icons**: [Lucide React](https://lucide.dev/) (Licensed under ISC)
+- **OCR**: [Tesseract.js](https://github.com/naptha/tesseract.js) (Licensed under Apache-2.0)
 - **Toasts**: [Sonner](https://sonner.emilkowal.ski/)
 - **Theme**: [next-themes](https://github.com/pacocoursey/next-themes)
 - **i18n**: Custom implementation (Japanese / English)
@@ -126,10 +128,11 @@ This project is built with the following technologies and open-source libraries.
 │   ├── layout.tsx
 │   ├── manifest.ts        # PWA manifest
 │   └── globals.css        # Color tokens and global styles
-├── components/            # AppShell, RecurringTab, RecurringCostProcessor, MaintenanceAlertViews
+├── components/            # AppShell, RecurringTab, RecurringCostProcessor, MaintenanceAlertViews, ReceiptScanButton
 │   └── ui/                # Shared UI (shadcn/ui components, AppSidebar, BottomNav, DatePicker, ModalCard, etc.)
 ├── lib/                   # Business logic (types.ts, subcategories.ts, maintenanceAlerts.ts, yearlyStats.ts, csvExport.ts, etc.)
 │   ├── hooks/             # SWR data hooks (useCars, useRecords, useRecurringCosts, useWishlists, etc.)
+│   ├── receipt/           # Receipt OCR (image resize, Tesseract.js call, fuel line parsing and its tests)
 │   └── i18n/              # Translations (index.tsx, locales/ja.json, locales/en.json)
 ├── utils/                 # Generic helpers (supabase.ts, carImage.ts, publicRoutes.ts, safeUrl.ts, etc.)
 ├── supabase/

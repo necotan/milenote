@@ -25,6 +25,7 @@
 ## 機能
 - **車両維持費の管理**: ガソリン代、保険料、車検、メンテナンス費用などを一元管理
 - **定期出費の管理**: サブスクリプションやローンなどの定期的な支払いを記録・管理
+- **レシート読み取り**: 給油レシートの写真から給油量・単価・総額を読み取ってフォームに入力。写真は端末内で処理し、送信しない
 - **統計・グラフ**: 月間・年間の出費額をグラフで可視化
 - **レスポンシブ**: スマートフォンからでもPCからでも使いやすいUI/UX設計
 
@@ -112,6 +113,7 @@ migrationの追加・適用・ドリフト対処などの詳しい運用手順�
 - **UI Components**: [shadcn/ui](https://ui.shadcn.com/) / [Radix UI](https://www.radix-ui.com/)
 - **Charts**: [Recharts](https://recharts.org/)
 - **Icons**: [Lucide React](https://lucide.dev/) (Licensed under ISC)
+- **OCR**: [Tesseract.js](https://github.com/naptha/tesseract.js) (Licensed under Apache-2.0)
 - **Toasts**: [Sonner](https://sonner.emilkowal.ski/)
 - **Theme**: [next-themes](https://github.com/pacocoursey/next-themes)
 - **i18n**: 自前実装 (日本語 / 英語)
@@ -126,10 +128,11 @@ migrationの追加・適用・ドリフト対処などの詳しい運用手順�
 │   ├── layout.tsx
 │   ├── manifest.ts        # PWAマニフェスト
 │   └── globals.css        # カラートークン・全体のスタイル
-├── components/            # AppShell, RecurringTab, RecurringCostProcessor, MaintenanceAlertViews
+├── components/            # AppShell, RecurringTab, RecurringCostProcessor, MaintenanceAlertViews, ReceiptScanButton
 │   └── ui/                # 共通UI(shadcn/uiのコンポーネント, AppSidebar, BottomNav, DatePicker, ModalCard など)
 ├── lib/                   # ビジネスロジック(types.ts, subcategories.ts, maintenanceAlerts.ts, yearlyStats.ts, csvExport.ts など)
 │   ├── hooks/             # SWRのデータ取得フック(useCars, useRecords, useRecurringCosts, useWishlists など)
+│   ├── receipt/           # レシートOCR(画像の縮小, Tesseract.js の呼び出し, 給油行の抽出とテスト)
 │   └── i18n/              # 翻訳(index.tsx, locales/ja.json, locales/en.json)
 ├── utils/                 # 汎用ヘルパー(supabase.ts, carImage.ts, publicRoutes.ts, safeUrl.ts など)
 ├── supabase/
