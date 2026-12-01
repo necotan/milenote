@@ -505,8 +505,9 @@ const CategoryBreakdownCard = memo(function CategoryBreakdownCard({
                 <PieChart>
                   <Pie data={categoryData} cx="50%" cy="50%" innerRadius={60} outerRadius={PIE_OUTER_RADIUS} minAngle={PIE_MIN_ANGLE_DEG} dataKey="value" stroke={chartChrome.sliceStroke} strokeWidth={2} strokeLinejoin="round" isAnimationActive={false} label={createCustomizedLabel(t, locale, chartChrome.pieLabelFill, pieLabelDeltas)} labelLine={createCustomizedLabelLine(chartChrome.labelLineStroke, pieLabelDeltas)}>
                     {categoryData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
-                    <Label value={`¥${totalAmount.toLocaleString()}`} position="center" dy={-8} className="text-base font-bold fill-slate-800 dark:fill-foreground" />
-                    <Label value={t("stats.total")} position="center" dy={8} className="text-[11px] font-bold fill-slate-500 dark:fill-muted-foreground" />
+                    {/* fill を省略すると Recharts 3.11 以降は既定色 #808080 をインライン style に入れ、fill-* クラスが効かなくなるため currentColor を渡して text-* で色を指定する */}
+                    <Label value={`¥${totalAmount.toLocaleString()}`} position="center" dy={-8} fill="currentColor" className="text-base font-bold text-slate-800 dark:text-foreground" />
+                    <Label value={t("stats.total")} position="center" dy={8} fill="currentColor" className="text-[11px] font-bold text-slate-500 dark:text-muted-foreground" />
                   </Pie>
                   <Tooltip wrapperStyle={{ zIndex: 10 }} contentStyle={{ borderRadius: '8px', border: `1px solid ${chartChrome.tooltipBorder}`, boxShadow: 'none', backgroundColor: chartChrome.tooltipBg }} itemStyle={{ color: chartChrome.tooltipText }} formatter={(value, name) => [`¥${Number(value).toLocaleString()}`, String(name)]} />
                   <Legend verticalAlign="bottom" content={renderGridLegend(renderRawLegendLabel)} />
