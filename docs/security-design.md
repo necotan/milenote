@@ -32,7 +32,7 @@ Security decisions and the rules that keep them true. Report vulnerabilities as 
 
 - The fuel form's receipt scan (`components/ReceiptScanButton.tsx`, `lib/receipt/`) runs Tesseract.js in a Web Worker on the device. Receipts carry partial card numbers and loyalty member IDs, so the image is never uploaded or stored: it is decoded into a canvas, read, and released. Do not add a server-side or cloud OCR fallback.
 - Read values only fill the form. Nothing is saved until the user submits it.
-- Tesseract.js loads its worker script, WASM core, and `jpn` / `eng` language data from jsDelivr at version-pinned URLs. This is the app's only third-party script; it runs only after the user starts a scan. A `script-src` CSP must allow `cdn.jsdelivr.net`, `blob:` workers, and `'wasm-unsafe-eval'`, or the assets must be self-hosted.
+- The worker script, WASM core, and `jpn` / `eng` language data are self-hosted under `/tesseract/`, so a scan contacts no third party and runs no code from a CDN. `scripts/copyTesseractAssets.mjs` copies them from `node_modules` before every `dev` and `build` (the folder is git-ignored), and `lib/receipt/recognizeReceiptText.ts` points Tesseract.js at them; without those paths it falls back to jsDelivr. `proxy.ts` excludes `/tesseract/` from the auth check. A `script-src` CSP must allow `blob:` workers and `'wasm-unsafe-eval'`.
 
 ## Output and input handling
 

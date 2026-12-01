@@ -139,7 +139,7 @@ This project is built with the following technologies and open-source libraries.
 │   └── migrations/        # Schema changes (tables, functions, RLS, Storage)
 ├── docs/                  # Design docs (data-model, delete-design, stored-values, security-design, design, ios-pwa)
 ├── manuals/               # Operation guides (supabase_migrations.md)
-├── scripts/               # backup.cmd / backup.ps1 (dumps the production DB and car photos outside the repo)
+├── scripts/               # backup.cmd / backup.ps1 (dumps the production DB and car photos outside the repo), copyTesseractAssets.mjs (copies the OCR engine and language data into public/tesseract before dev / build)
 ├── public/                # PWA icons
 ├── .githooks/             # pre-commit, commit-msg
 ├── proxy.ts               # Redirects unauthenticated requests to /login

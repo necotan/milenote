@@ -53,7 +53,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // 静的アセット、画像、マニフェスト類は認証チェックの対象外にする
+  // tesseract/ は OCR の Worker と言語データ(数MB)で、読み取りのたびに Supabase へ問い合わせないようにする
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|apple-icon.png|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|tesseract/|favicon.ico|apple-icon.png|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

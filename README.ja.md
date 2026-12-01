@@ -139,7 +139,7 @@ migrationの追加・適用・ドリフト対処などの詳しい運用手順�
 │   └── migrations/        # スキーマ変更(テーブル, 関数, RLS, Storage)
 ├── docs/                  # 設計ドキュメント(data-model, delete-design, stored-values, security-design, design, ios-pwa)
 ├── manuals/               # 運用手順(supabase_migrations.ja.md)
-├── scripts/               # backup.cmd / backup.ps1(本番DBと車の写真をリポジトリ外に書き出す)
+├── scripts/               # backup.cmd / backup.ps1(本番DBと車の写真をリポジトリ外に書き出す), copyTesseractAssets.mjs(dev / build の前に OCR エンジンと言語データを public/tesseract にコピー)
 ├── public/                # PWAアイコン
 ├── .githooks/             # pre-commit, commit-msg
 ├── proxy.ts               # 未ログインのリクエストを /login へリダイレクト
