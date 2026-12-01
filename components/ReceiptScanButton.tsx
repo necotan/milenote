@@ -58,14 +58,13 @@ export function ReceiptScanButton({ onScanned, carFuelType }: ReceiptScanButtonP
   }
 
   return (
-    <div className="space-y-1.5">
-      <Button type="button" variant="outline" className="w-full" disabled={isScanning} onClick={() => inputRef.current?.click()}>
+    <>
+      <Button type="button" variant="outline" className="w-full h-10 font-bold" disabled={isScanning} onClick={() => inputRef.current?.click()}>
         <ScanText />
         {isScanning ? t("records.receipt_scanning_short") : t("records.receipt_scan")}
       </Button>
       {/* iOS は DOM に無い input を写真選択中に GC して読み込みが無言で失敗するため、DOM に置いておく */}
       <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-      <p className="text-[11px] text-slate-500 dark:text-muted-foreground">{t("records.receipt_scan_hint")}</p>
-    </div>
+    </>
   )
 }

@@ -17,7 +17,8 @@ import { Skeleton, SkeletonText } from "@/components/ui/skeleton"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { IconButton } from "@/components/ui/IconButton"
 import { ExpandableNote } from "@/components/ui/ExpandableNote"
-import { X, Pencil, Trash2, Pause, Play, ChevronDown, Info, RepeatIcon, Wallet } from "lucide-react"
+import { InfoAccordion } from "@/components/ui/InfoAccordion"
+import { X, Pencil, Trash2, Pause, Play, RepeatIcon, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { useTranslation } from "@/lib/i18n"
 import { CATEGORIES } from "@/app/records/page"
@@ -35,63 +36,13 @@ const FREQUENCY_OPTIONS = [
 
 const AutoRecordBanner = () => {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-
-  const EASE_APPLE = "cubic-bezier(0.32, 0.72, 0, 1)"
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-border bg-slate-50 dark:bg-card overflow-hidden mb-5">
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        aria-expanded={open}
-        className="w-full flex items-center gap-2.5 px-4 py-3 text-left hover:bg-slate-100 dark:hover:bg-muted/50 transition-colors"
-      >
-        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 dark:bg-muted">
-          <Info size={13} className="text-slate-600 dark:text-muted-foreground shrink-0" />
-        </div>
-        <span className="flex-1 text-sm font-bold text-slate-800 dark:text-foreground">
-          {t("records.recurring_banner_title")}
-        </span>
-        <ChevronDown
-          size={15}
-          className="text-slate-400 dark:text-muted-foreground shrink-0"
-          style={{
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: `transform 380ms ${EASE_APPLE}`,
-          }}
-        />
-      </button>
-      <div
-        aria-hidden={!open}
-        className="grid"
-        style={{
-          gridTemplateRows: open ? "1fr" : "0fr",
-          transition: `grid-template-rows 380ms ${EASE_APPLE} ${open ? "0ms" : "140ms"}`,
-        }}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div
-            className={`px-4 pb-4 pt-0 ${open ? "" : "pointer-events-none"}`}
-            style={{
-              opacity: open ? 1 : 0,
-              transform: open ? "translate3d(0, 0, 0)" : "translate3d(0, -8px, 0)",
-              willChange: "opacity, transform",
-              transitionProperty: "opacity, transform",
-              transitionDuration: open ? "320ms" : "200ms",
-              transitionTimingFunction: EASE_APPLE,
-              transitionDelay: open ? "60ms" : "30ms",
-            }}
-          >
-            <div className="border-t border-slate-200 dark:border-border pt-3">
-              <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed">
-                {t("records.recurring_banner_body")}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <InfoAccordion title={t("records.recurring_banner_title")} className="mb-5">
+      <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed">
+        {t("records.recurring_banner_body")}
+      </p>
+    </InfoAccordion>
   )
 }
 

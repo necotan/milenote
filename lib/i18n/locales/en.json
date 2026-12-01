@@ -203,7 +203,6 @@
     "fuel_amount": "Volume (L)",
     "total_amount": "Total",
     "receipt_scan": "Scan receipt",
-    "receipt_scan_hint": "Read on your device. Never uploaded.",
     "receipt_scanning": "Reading the receipt. The first scan takes longer while the reading data loads.",
     "receipt_scanning_short": "Reading...",
     "receipt_scanned": "Filled in from the receipt. Compare the values with the receipt before saving.",
