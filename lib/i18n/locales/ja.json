@@ -203,7 +203,6 @@
     "fuel_amount": "給油量 (L)",
     "total_amount": "総額 (円)",
     "receipt_scan": "レシートから読み取る",
-    "receipt_scan_hint": "写真は端末内で読み取り、送信等はしません",
     "receipt_scanning": "レシートを読み取っています。初回は読み取り用のデータの読み込みに時間がかかります",
     "receipt_scanning_short": "読み取り中...",
     "receipt_scanned": "レシートの内容を入力しました。レシートと見比べてから保存してください",
