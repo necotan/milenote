@@ -972,7 +972,7 @@ export default function StatsPage() {
           <div className="p-4 pb-2 pl-8">
             <SkeletonText size="sm" leading="snug" className="w-28" />
           </div>
-          <div className="flex justify-end px-4 pb-2">
+          <div className="flex px-4 pb-2">
             <Skeleton className="h-8 w-44 rounded-full" />
           </div>
           <div className="px-4 pb-2">
@@ -1210,7 +1210,7 @@ export default function StatsPage() {
                   {t("stats.monthly_trend")}
                 </CardTitle>
               </CardHeader>
-              <div className="flex justify-end px-4 pb-2">
+              <div className="flex px-4 pb-2">
                 <SegmentedToggle
                   value={monthlyRange}
                   onChange={selectMonthlyRange}
