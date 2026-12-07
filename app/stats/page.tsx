@@ -8,11 +8,11 @@ import { SegmentedToggle } from "@/components/ui/SegmentedToggle"
 import { Skeleton, SkeletonTabs, SkeletonText } from "@/components/ui/skeleton"
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Label, Legend,
-  ComposedChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip,
+  XAxis, YAxis, CartesianGrid, Tooltip,
   BarChart, Bar, BarStack
 } from "recharts"
-import type { Coordinate, DotItemDotProps, PieLabelRenderProps, TooltipContentProps, TooltipValueType } from "recharts"
-import { Globe, Moon, PieChart as PieIcon, BarChart3, CalendarDays, ChevronDown, Info, LineChart as LineChartIcon } from "lucide-react"
+import type { Coordinate, PieLabelRenderProps, TooltipContentProps } from "recharts"
+import { Globe, Moon, PieChart as PieIcon, BarChart3, CalendarDays, ChevronDown, Info } from "lucide-react"
 import { useTheme } from "next-themes"
 import { DatePicker } from "@/components/ui/DatePicker"
 import { useTranslation } from "@/lib/i18n"
@@ -423,7 +423,6 @@ type ChartChrome = {
   gridStroke: string
   axisTick: string
   sliceStroke: string
-  dotStroke: string
   tooltipBg: string
   tooltipBorder: string
   tooltipText: string
@@ -548,63 +547,6 @@ function BentoTile({
   )
 }
 
-const LINE_ANIM_DURATION_MS = 900
-
-// 関数コンポーネントへの displayName の代入は描画中の値の書き換えとみなされるため、コンポーネントの外で作る
-function createLineDot(lastIndex: number, stroke: string) {
-  const LineDot = ({ cx, cy, index, value }: DotItemDotProps) => {
-    if (cx == null || cy == null || value == null) {
-      return <g key={`line-dot-${index}`} />
-    }
-    const denom = Math.max(lastIndex, 1)
-    const delay = (Math.min(index, lastIndex) / denom) * LINE_ANIM_DURATION_MS
-    return (
-      <circle
-        key={`line-dot-${index}`}
-        cx={cx}
-        cy={cy}
-        r={4}
-        fill="#3b82f6"
-        stroke={stroke}
-        strokeWidth={2}
-        className="line-dot-anim"
-        style={{ animationDelay: `${delay}ms` }}
-      />
-    )
-  }
-  LineDot.displayName = "LineDot"
-  return LineDot
-}
-
-// 折れ線グラフの実パス長を測定して CSS 変数に反映し、線と点のアニメーションを同期させる
-// 初期マウント時に該当タブが非アクティブで DOM が無いケースに対応するため、container を state で受けてアタッチされたタイミングで測定する
-function useLineReady(container: HTMLDivElement | null): boolean {
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    if (!container) return
-    let raf = 0
-    let attempts = 0
-    const measure = () => {
-      const path = container.querySelector(".recharts-line-curve") as SVGPathElement | null
-      if (path) {
-        const len = path.getTotalLength()
-        if (len > 0) {
-          container.style.setProperty("--line-length", `${len}`)
-          setReady(true)
-          return
-        }
-      }
-      if (attempts++ < 30) raf = requestAnimationFrame(measure)
-    }
-    raf = requestAnimationFrame(measure)
-    return () => {
-      if (raf) cancelAnimationFrame(raf)
-      setReady(false)
-    }
-  }, [container])
-  return ready
-}
-
 export default function StatsPage() {
   const { user, isLoading: userLoading } = useSupabaseUser()
   const userId = user?.id ?? null
@@ -636,9 +578,7 @@ export default function StatsPage() {
   const [catStart, setCatStart] = useState("")
   const [catEnd, setCatEnd] = useState("")
 
-  const [monthlyChartType, setMonthlyChartType] = useState<"line" | "bar">("line")
   const [monthlyRange, setMonthlyRange] = useState<MonthlyRange>("6m")
-  const [yearlyChartType, setYearlyChartType] = useState<"line" | "bar">("bar")
   const [isColorful, setIsColorful] = useState(false)
 
   const [pieAnimKey, setPieAnimKey] = useState(0)
@@ -646,13 +586,6 @@ export default function StatsPage() {
   const isFirstCatFilter = useRef(true)
 
   const currentYear = new Date().getFullYear()
-
-  // 折れ線グラフの線の描画と点の出現を同期
-  // タブ切替時に DOM がマウントされたタイミングで測定を発火させるため、callback ref として state を使用する
-  const [monthlyLineContainer, setMonthlyLineContainer] = useState<HTMLDivElement | null>(null)
-  const [yearlyLineContainer, setYearlyLineContainer] = useState<HTMLDivElement | null>(null)
-  const monthlyLineReady = useLineReady(monthlyLineContainer)
-  const yearlyLineReady = useLineReady(yearlyLineContainer)
 
   const { t, locale } = useTranslation()
 
@@ -665,7 +598,6 @@ export default function StatsPage() {
     gridStroke: isDark ? "#404040" : "#f5f5f5",
     axisTick: "#737373",
     sliceStroke: isDark ? "#18181b" : "#ffffff",
-    dotStroke: isDark ? "#18181b" : "#ffffff",
     tooltipBg: isDark ? "#404040" : "#f5f5f5",
     tooltipBorder: isDark ? "#525252" : "#d4d4d4",
     tooltipText: isDark ? "#f5f5f5" : "#404040",
@@ -673,21 +605,13 @@ export default function StatsPage() {
     labelLineStroke: isDark ? "#525252" : "#d4d4d4",
     pieLabelFill: isDark ? "#a3a3a3" : "#525252",
     cursorFill: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
-    areaFrom: isDark ? "rgba(96,165,250,0.5)" : "rgba(59,130,246,0.35)",
-    areaTo: isDark ? "rgba(96,165,250,0.12)" : "rgba(59,130,246,0.06)",
   }), [isDark])
 
   // SSR の初期HTMLと一致させるため、保存済みのグラフ表示設定はマウント後に反映する
   useEffect(() => {
-    const savedMonthly = localStorage.getItem("milenote_monthly_chart") as "line" | "bar"
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (savedMonthly) setMonthlyChartType(savedMonthly)
-
     const savedMonthlyRange = localStorage.getItem("milenote_monthly_range")
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (isMonthlyRange(savedMonthlyRange)) setMonthlyRange(savedMonthlyRange)
-
-    const savedYearly = localStorage.getItem("milenote_yearly_chart") as "line" | "bar"
-    if (savedYearly) setYearlyChartType(savedYearly)
 
     const savedColorful = localStorage.getItem("milenote_colorful_pie") === "true"
     setIsColorful(savedColorful)
@@ -749,19 +673,9 @@ export default function StatsPage() {
     return true
   }), [records, catFilterStart, catFilterEnd])
 
-  const selectMonthlyChart = (type: "line" | "bar") => {
-    setMonthlyChartType(type)
-    localStorage.setItem("milenote_monthly_chart", type)
-  }
-
   const selectMonthlyRange = (range: MonthlyRange) => {
     setMonthlyRange(range)
     localStorage.setItem("milenote_monthly_range", range)
-  }
-
-  const selectYearlyChart = (type: "line" | "bar") => {
-    setYearlyChartType(type)
-    localStorage.setItem("milenote_yearly_chart", type)
   }
 
   const activeCategoryMap = isColorful ? CATEGORY_MAP_COLORFUL : CATEGORY_MAP_BLUE
@@ -798,17 +712,16 @@ export default function StatsPage() {
   }, [catFilterStart, catFilterEnd])
 
 
-  type MonthlyBucket = { month: string; amount: number } & Record<CategoryKey, number>
+  type MonthlyBucket = { month: string } & Record<CategoryKey, number>
   const monthlyData = useMemo<MonthlyBucket[]>(() => {
     const months: MonthlyBucket[] = getRecentMonthKeys(new Date(), MONTHLY_RANGE_MONTHS[monthlyRange])
-      .map(month => ({ month, amount: 0, ...buildEmptyCategoryBuckets() }))
+      .map(month => ({ month, ...buildEmptyCategoryBuckets() }))
     const byMonth = new Map(months.map(m => [m.month, m]))
     records.forEach(r => {
       const found = byMonth.get(r.date.substring(0, 7))
       if (!found) return
       const cat = normalizeCategoryKey(r.category)
       found[cat] += r.amount
-      found.amount += r.amount
     })
     return months
   }, [records, monthlyRange])
@@ -830,17 +743,16 @@ export default function StatsPage() {
     [statsCars, records],
   )
 
-  type YearlyBucket = { year: number; amount: number } & Record<CategoryKey, number>
+  type YearlyBucket = { year: number } & Record<CategoryKey, number>
   const yearlyData = useMemo<YearlyBucket[]>(() => {
     const years: YearlyBucket[] = getYearlyRange(currentYear, ownershipStartYear, YEARLY_RANGE_LIMITS)
-      .map(year => ({ year, amount: 0, ...buildEmptyCategoryBuckets() }))
+      .map(year => ({ year, ...buildEmptyCategoryBuckets() }))
     const byYear = new Map(years.map(y => [y.year, y]))
     records.forEach(r => {
       const found = byYear.get(parseInt(r.date.substring(0, 4), 10))
       if (!found) return
       const cat = normalizeCategoryKey(r.category)
       found[cat] += r.amount
-      found.amount += r.amount
     })
     return years
   }, [records, currentYear, ownershipStartYear])
@@ -868,9 +780,9 @@ export default function StatsPage() {
     [yearlyData, ownershipStartYear, yearlyTotals],
   )
 
-  // グラフ再アニメーション用のキー（グラフ種別、データ量が変わるたびに再マウントしてCSSアニメを発火させる）
-  const monthlyAnimKey = `${monthlyChartType}|${monthlyData.length}`
-  const yearlyAnimKey = `${yearlyChartType}|${yearlyCategoriesPresent.length}|${yearlyData.length}`
+  // データ量が変わるたびに再マウントしてCSSアニメを発火させる
+  const monthlyAnimKey = `${monthlyData.length}`
+  const yearlyAnimKey = `${yearlyCategoriesPresent.length}|${yearlyData.length}`
 
   const earthCircumference = 40075
   const distanceToMoon = 384400
@@ -935,10 +847,6 @@ export default function StatsPage() {
   const yearFormatter = useCallback((y: number) => String(y), [])
 
   const numberTickFormatter = useCallback((v: number | string) => Number(v).toLocaleString(), [])
-  const expenditureTooltipFormatter = useCallback((value: TooltipValueType | undefined): [string, string] => [
-    `¥${Number(value).toLocaleString()}`,
-    t("stats.expenditure"),
-  ], [t])
   const yearTooltipLabelFormatter = useCallback(
     (label: ReactNode) => t("common.year_suffix", { year: String(label) }),
     [t],
@@ -1036,22 +944,6 @@ export default function StatsPage() {
     },
     [t, chartChrome.tooltipBg, chartChrome.tooltipBorder],
   )
-  // 折れ線グラフのドット描画（線の進行に合わせて各点をフェードイン）
-  // dot prop の参照が毎レンダーで変わると Recharts が内部で要素を作り直しアニメーションが再生されるため、useMemo で安定化する
-  const yearlyLastValidIndex = useMemo(
-    () => yearlyData.reduce((acc, d, i) => (d.amount != null ? i : acc), -1),
-    [yearlyData],
-  )
-  // 点が密集すると線が見えなくなるため、本数が多いときは点を出さずホバー時の activeDot だけにする
-  const monthlyLineDot = useMemo(
-    () => isMonthlyDense ? false : createLineDot(monthlyData.length - 1, chartChrome.dotStroke),
-    [isMonthlyDense, monthlyData.length, chartChrome.dotStroke],
-  )
-  const yearlyLineDot = useMemo(
-    () => createLineDot(yearlyLastValidIndex, chartChrome.dotStroke),
-    [yearlyLastValidIndex, chartChrome.dotStroke],
-  )
-
   // ローディング状態の表示（タイトルは即時表示し、コンテンツのみスケルトン）
   if (loading) return (
     <main className="p-4 space-y-6">
@@ -1077,9 +969,8 @@ export default function StatsPage() {
           </div>
         </div>
         <div className="bg-white dark:bg-card rounded-xl py-4 lg:order-first lg:col-span-2">
-          <div className="p-4 pb-2 pl-8 flex items-center justify-between">
+          <div className="p-4 pb-2 pl-8">
             <SkeletonText size="sm" leading="snug" className="w-28" />
-            <Skeleton className="h-8 w-24 rounded-full" />
           </div>
           <div className="flex justify-end px-4 pb-2">
             <Skeleton className="h-8 w-44 rounded-full" />
@@ -1089,9 +980,8 @@ export default function StatsPage() {
           </div>
         </div>
         <div className="bg-white dark:bg-card rounded-xl py-4">
-          <div className="p-4 pb-2 pl-8 flex items-center justify-between">
+          <div className="p-4 pb-2 pl-8">
             <SkeletonText size="sm" leading="snug" className="w-28" />
-            <Skeleton className="h-8 w-24 rounded-full" />
           </div>
           <div className="px-4 pb-2">
             <Skeleton className="h-56 w-full rounded-lg" />
@@ -1294,36 +1184,6 @@ export default function StatsPage() {
               from { opacity: 0; transform: translateY(4px); }
               to { opacity: 1; transform: translateY(0); }
             }
-            @keyframes lineDraw {
-              to { stroke-dashoffset: 0; }
-            }
-            @keyframes dotFadeIn {
-              from { opacity: 0; }
-              to { opacity: 1; }
-            }
-            @keyframes areaFadeIn {
-              from { opacity: 0; }
-              to { opacity: 1; }
-            }
-            .line-anim .recharts-line-curve {
-              stroke-dasharray: var(--line-length, 9999);
-              stroke-dashoffset: var(--line-length, 9999);
-            }
-            .line-anim.line-ready .recharts-line-curve {
-              animation: lineDraw 0.9s linear forwards;
-            }
-            .line-anim .line-dot-anim {
-              opacity: 0;
-            }
-            .line-anim.line-ready .line-dot-anim {
-              animation: dotFadeIn 0.2s ease-out forwards;
-            }
-            .line-anim .recharts-area-area {
-              opacity: 0;
-            }
-            .line-anim.line-ready .recharts-area-area {
-              animation: areaFadeIn 0.6s ease-out 0.4s forwards;
-            }
           `}</style>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 lg:items-start gap-6">
@@ -1345,18 +1205,10 @@ export default function StatsPage() {
             />
 
             <Card className="border-none bg-white dark:bg-card lg:order-first lg:col-span-2">
-              <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
+              <CardHeader className="p-4 pb-2">
                 <CardTitle className="text-sm font-bold pl-4 text-slate-600 dark:text-muted-foreground">
                   {t("stats.monthly_trend")}
                 </CardTitle>
-                <SegmentedToggle
-                  value={monthlyChartType}
-                  onChange={selectMonthlyChart}
-                  options={[
-                    { value: "line", label: t("stats.chart_line"), icon: <LineChartIcon size={14} /> },
-                    { value: "bar", label: t("stats.chart_bar"), icon: <BarChart3 size={14} /> },
-                  ]}
-                />
               </CardHeader>
               <div className="flex justify-end px-4 pb-2">
                 <SegmentedToggle
@@ -1379,48 +1231,30 @@ export default function StatsPage() {
                 ) : (
                 <div
                   key={monthlyAnimKey}
-                  ref={monthlyChartType === "line" ? setMonthlyLineContainer : null}
-                  className={`${monthlyChartType === "bar" ? "bar-anim" : "line-anim"}${monthlyChartType === "line" && monthlyLineReady ? " line-ready" : ""}`}
+                  className="bar-anim"
                   style={{ width: "100%", height: "100%" }}
                 >
                   <ResponsiveContainer width="100%" height="100%">
-                    {monthlyChartType === "line" ? (
-                      <ComposedChart data={monthlyData} margin={{ top: 40, right: 30, left: 10, bottom: 20 }}>
-                        <defs>
-                          <linearGradient id="monthlyAmountGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor={chartChrome.areaFrom} />
-                            <stop offset="100%" stopColor={chartChrome.areaTo} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartChrome.gridStroke} />
-                        <XAxis dataKey="month" fontSize={10} axisLine={false} tickLine={false} dy={10} tick={{ fill: chartChrome.axisTick }} tickFormatter={monthFormatter} ticks={monthlyTicks} interval={isMonthlyDense ? 0 : "preserveStartEnd"} padding={isMonthlyDense ? { left: 10, right: 10 } : { left: 30, right: 30 }} />
-                        <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{ fill: chartChrome.axisTick }} width={65} domain={[0, 'auto']} tickFormatter={numberTickFormatter} />
-                        <Tooltip cursor={{ stroke: chartChrome.gridStroke }} contentStyle={{ borderRadius: '8px', border: `1px solid ${chartChrome.tooltipBorder}`, boxShadow: 'none', backgroundColor: chartChrome.tooltipBg }} itemStyle={{ color: chartChrome.tooltipText }} labelStyle={{ color: chartChrome.tooltipLabel }} formatter={expenditureTooltipFormatter} labelFormatter={monthlyTooltipLabelFormatter} />
-                        <Area type="linear" dataKey="amount" stroke="none" fill="url(#monthlyAmountGradient)" isAnimationActive={false} activeDot={false} />
-                        <Line type="linear" dataKey="amount" stroke="#3b82f6" strokeWidth={2} dot={monthlyLineDot} isAnimationActive={false} />
-                      </ComposedChart>
-                    ) : (
-                      <BarChart data={monthlyData} margin={{ top: 20, right: 30, left: 10, bottom: 4 }} barCategoryGap={isMonthlyDense ? "15%" : "30%"} maxBarSize={56}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartChrome.gridStroke} />
-                        <XAxis dataKey="month" fontSize={10} axisLine={false} tickLine={false} dy={10} tick={{ fill: chartChrome.axisTick }} tickFormatter={monthFormatter} ticks={monthlyTicks} interval={isMonthlyDense ? 0 : "preserveStartEnd"} />
-                        <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{ fill: chartChrome.axisTick }} width={65} tickFormatter={numberTickFormatter} />
-                        <Tooltip wrapperStyle={{ zIndex: 10 }} cursor={{ fill: chartChrome.cursorFill }} content={renderStackedBarTooltip(monthlyTooltipLabelFormatter)} />
-                        <Legend verticalAlign="bottom" content={renderGridLegend(renderCategoryLegendLabel)} />
-                        <BarStack radius={isMonthlyDense ? [2, 2, 0, 0] : [4, 4, 0, 0]}>
-                          {monthlyCategoriesPresent.map((cat, index) => (
-                            <Bar
-                              key={cat}
-                              dataKey={cat}
-                              fill={activeCategoryMap[cat].color}
-                              isAnimationActive
-                              animationBegin={index * BAR_ANIM_STAGGER_MS}
-                              animationDuration={BAR_ANIM_DURATION_MS}
-                              animationEasing={BAR_ANIM_EASING}
-                            />
-                          ))}
-                        </BarStack>
-                      </BarChart>
-                    )}
+                    <BarChart data={monthlyData} margin={{ top: 20, right: 30, left: 10, bottom: 4 }} barCategoryGap={isMonthlyDense ? "15%" : "30%"} maxBarSize={56}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartChrome.gridStroke} />
+                      <XAxis dataKey="month" fontSize={10} axisLine={false} tickLine={false} dy={10} tick={{ fill: chartChrome.axisTick }} tickFormatter={monthFormatter} ticks={monthlyTicks} interval={isMonthlyDense ? 0 : "preserveStartEnd"} />
+                      <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{ fill: chartChrome.axisTick }} width={65} tickFormatter={numberTickFormatter} />
+                      <Tooltip wrapperStyle={{ zIndex: 10 }} cursor={{ fill: chartChrome.cursorFill }} content={renderStackedBarTooltip(monthlyTooltipLabelFormatter)} />
+                      <Legend verticalAlign="bottom" content={renderGridLegend(renderCategoryLegendLabel)} />
+                      <BarStack radius={isMonthlyDense ? [2, 2, 0, 0] : [4, 4, 0, 0]}>
+                        {monthlyCategoriesPresent.map((cat, index) => (
+                          <Bar
+                            key={cat}
+                            dataKey={cat}
+                            fill={activeCategoryMap[cat].color}
+                            isAnimationActive
+                            animationBegin={index * BAR_ANIM_STAGGER_MS}
+                            animationDuration={BAR_ANIM_DURATION_MS}
+                            animationEasing={BAR_ANIM_EASING}
+                          />
+                        ))}
+                      </BarStack>
+                    </BarChart>
                   </ResponsiveContainer>
                 </div>
                 )}
@@ -1429,19 +1263,9 @@ export default function StatsPage() {
 
             <Card className="border-none bg-white dark:bg-card">
               <CardHeader className="p-4 pb-3">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-bold pl-4 text-slate-600 dark:text-muted-foreground">
-                    {t("stats.yearly_trend")}
-                  </CardTitle>
-                  <SegmentedToggle
-                    value={yearlyChartType}
-                    onChange={selectYearlyChart}
-                    options={[
-                      { value: "line", label: t("stats.chart_line"), icon: <LineChartIcon size={14} /> },
-                      { value: "bar", label: t("stats.chart_bar"), icon: <BarChart3 size={14} /> },
-                    ]}
-                  />
-                </div>
+                <CardTitle className="text-sm font-bold pl-4 text-slate-600 dark:text-muted-foreground">
+                  {t("stats.yearly_trend")}
+                </CardTitle>
               </CardHeader>
               <CardContent className="px-2 pb-4 pt-0">
                 {records.length === 0 ? (
@@ -1453,47 +1277,29 @@ export default function StatsPage() {
                 <>
                 <div
                   key={yearlyAnimKey}
-                  ref={yearlyChartType === "line" ? setYearlyLineContainer : null}
-                  className={`h-64 w-full ${yearlyChartType === "bar" ? "bar-anim" : "line-anim"}${yearlyChartType === "line" && yearlyLineReady ? " line-ready" : ""}`}
+                  className="h-64 w-full bar-anim"
                 >
                   <ResponsiveContainer width="100%" height="100%">
-                    {yearlyChartType === "line" ? (
-                      <ComposedChart data={yearlyData} margin={{ top: 40, right: 30, left: 10, bottom: 20 }}>
-                        <defs>
-                          <linearGradient id="yearlyAmountGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor={chartChrome.areaFrom} />
-                            <stop offset="100%" stopColor={chartChrome.areaTo} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartChrome.gridStroke} />
-                        <XAxis dataKey="year" fontSize={10} axisLine={false} tickLine={false} dy={10} tick={{ fill: chartChrome.axisTick }} tickFormatter={yearFormatter} padding={{ left: 30, right: 30 }} />
-                        <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{ fill: chartChrome.axisTick }} width={65} domain={[0, 'auto']} tickFormatter={numberTickFormatter} />
-                        <Tooltip cursor={{ stroke: chartChrome.gridStroke }} contentStyle={{ borderRadius: '8px', border: `1px solid ${chartChrome.tooltipBorder}`, boxShadow: 'none', backgroundColor: chartChrome.tooltipBg }} itemStyle={{ color: chartChrome.tooltipText }} labelStyle={{ color: chartChrome.tooltipLabel }} formatter={expenditureTooltipFormatter} labelFormatter={yearTooltipLabelFormatter} />
-                        <Area type="linear" dataKey="amount" stroke="none" fill="url(#yearlyAmountGradient)" isAnimationActive={false} activeDot={false} />
-                        <Line type="linear" dataKey="amount" stroke="#3b82f6" strokeWidth={2} dot={yearlyLineDot} isAnimationActive={false} />
-                      </ComposedChart>
-                    ) : (
-                      <BarChart data={yearlyData} margin={{ top: 20, right: 30, left: 10, bottom: 4 }} barCategoryGap="30%" maxBarSize={56}>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartChrome.gridStroke} />
-                        <XAxis dataKey="year" fontSize={10} axisLine={false} tickLine={false} dy={10} tick={{ fill: chartChrome.axisTick }} tickFormatter={yearFormatter} />
-                        <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{ fill: chartChrome.axisTick }} width={65} tickFormatter={numberTickFormatter} />
-                        <Tooltip wrapperStyle={{ zIndex: 10 }} cursor={{ fill: chartChrome.cursorFill }} content={renderStackedBarTooltip(yearTooltipLabelFormatter)} />
-                        <Legend verticalAlign="bottom" content={renderGridLegend(renderCategoryLegendLabel)} />
-                        <BarStack radius={[4, 4, 0, 0]}>
-                          {yearlyCategoriesPresent.map((cat, index) => (
-                            <Bar
-                              key={cat}
-                              dataKey={cat}
-                              fill={activeCategoryMap[cat].color}
-                              isAnimationActive
-                              animationBegin={index * BAR_ANIM_STAGGER_MS}
-                              animationDuration={BAR_ANIM_DURATION_MS}
-                              animationEasing={BAR_ANIM_EASING}
-                            />
-                          ))}
-                        </BarStack>
-                      </BarChart>
-                    )}
+                    <BarChart data={yearlyData} margin={{ top: 20, right: 30, left: 10, bottom: 4 }} barCategoryGap="30%" maxBarSize={56}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartChrome.gridStroke} />
+                      <XAxis dataKey="year" fontSize={10} axisLine={false} tickLine={false} dy={10} tick={{ fill: chartChrome.axisTick }} tickFormatter={yearFormatter} />
+                      <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{ fill: chartChrome.axisTick }} width={65} tickFormatter={numberTickFormatter} />
+                      <Tooltip wrapperStyle={{ zIndex: 10 }} cursor={{ fill: chartChrome.cursorFill }} content={renderStackedBarTooltip(yearTooltipLabelFormatter)} />
+                      <Legend verticalAlign="bottom" content={renderGridLegend(renderCategoryLegendLabel)} />
+                      <BarStack radius={[4, 4, 0, 0]}>
+                        {yearlyCategoriesPresent.map((cat, index) => (
+                          <Bar
+                            key={cat}
+                            dataKey={cat}
+                            fill={activeCategoryMap[cat].color}
+                            isAnimationActive
+                            animationBegin={index * BAR_ANIM_STAGGER_MS}
+                            animationDuration={BAR_ANIM_DURATION_MS}
+                            animationEasing={BAR_ANIM_EASING}
+                          />
+                        ))}
+                      </BarStack>
+                    </BarChart>
                   </ResponsiveContainer>
                 </div>
                 <div className="mt-4 px-2">
