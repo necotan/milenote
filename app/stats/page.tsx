@@ -353,7 +353,7 @@ function PeriodFilter({
 
   return (
     <div className="px-4 pb-3 pt-2">
-      <div className="mb-2.5 flex justify-end">
+      <div className="mb-2.5 flex">
         <SegmentedToggle value={preset} onChange={onPresetChange} options={presets} />
       </div>
 
@@ -959,7 +959,7 @@ export default function StatsPage() {
             <SkeletonText size="sm" leading="snug" className="w-28" />
           </div>
           <div className="px-4 pb-3 pt-2 space-y-2.5">
-            <div className="flex justify-end">
+            <div className="flex">
               <Skeleton className="h-8 w-64 rounded-full" />
             </div>
             <Skeleton className="h-[42px] w-full rounded-lg" />
