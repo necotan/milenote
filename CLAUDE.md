@@ -18,6 +18,8 @@
 
 milenote: a car maintenance-cost tracking app (Next.js App Router + Supabase).
 
+Next.js 16 has breaking changes from older versions, so before writing Next.js code, read the relevant guide in `node_modules/next/dist/docs/`.
+
 ## Commands
 
 - `npm run lint`: ESLint (warnings fail too)
