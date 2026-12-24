@@ -5,11 +5,12 @@ import type { CSSProperties, ReactElement, ReactNode } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SegmentedToggle } from "@/components/ui/SegmentedToggle"
+import { MAX_BAR_SIZE, RoundedBarStack } from "@/components/RoundedBarStack"
 import { Skeleton, SkeletonTabs, SkeletonText } from "@/components/ui/skeleton"
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Label, Legend,
   XAxis, YAxis, CartesianGrid, Tooltip,
-  BarChart, Bar, BarStack
+  BarChart, Bar
 } from "recharts"
 import type { Coordinate, PieLabelRenderProps, TooltipContentProps } from "recharts"
 import { Globe, Moon, PieChart as PieIcon, BarChart3, CalendarDays, ChevronDown, Info } from "lucide-react"
@@ -79,6 +80,9 @@ const isMonthlyRange = (v: string | null): v is MonthlyRange => v !== null && v 
 
 // 1年を超えると全月の目盛りは重なるため、1月と7月だけに絞り、1月は年を表示して年の区切りを示す
 const DENSE_MONTHLY_THRESHOLD = 12
+
+const BAR_GAP_PERCENT = 30
+const DENSE_BAR_GAP_PERCENT = 15
 
 // スマホ幅でも年ラベルが重ならない上限
 const YEARLY_RANGE_LIMITS = { min: 3, max: 10 }
@@ -726,6 +730,7 @@ export default function StatsPage() {
     return months
   }, [records, monthlyRange])
   const isMonthlyDense = monthlyData.length > DENSE_MONTHLY_THRESHOLD
+  const monthlyBarGapPercent = isMonthlyDense ? DENSE_BAR_GAP_PERCENT : BAR_GAP_PERCENT
   const monthlyTicks = useMemo(
     () => isMonthlyDense
       ? monthlyData.map(d => d.month).filter(m => m.endsWith("-01") || m.endsWith("-07"))
@@ -1235,13 +1240,13 @@ export default function StatsPage() {
                   style={{ width: "100%", height: "100%" }}
                 >
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={monthlyData} margin={{ top: 20, right: 30, left: 10, bottom: 4 }} barCategoryGap={isMonthlyDense ? "15%" : "30%"} maxBarSize={56}>
+                    <BarChart data={monthlyData} margin={{ top: 20, right: 30, left: 10, bottom: 4 }} barCategoryGap={`${monthlyBarGapPercent}%`} maxBarSize={MAX_BAR_SIZE}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartChrome.gridStroke} />
                       <XAxis dataKey="month" fontSize={10} axisLine={false} tickLine={false} dy={10} tick={{ fill: chartChrome.axisTick }} tickFormatter={monthFormatter} ticks={monthlyTicks} interval={isMonthlyDense ? 0 : "preserveStartEnd"} />
                       <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{ fill: chartChrome.axisTick }} width={65} tickFormatter={numberTickFormatter} />
                       <Tooltip wrapperStyle={{ zIndex: 10 }} cursor={{ fill: chartChrome.cursorFill }} content={renderStackedBarTooltip(monthlyTooltipLabelFormatter)} />
                       <Legend verticalAlign="bottom" content={renderGridLegend(renderCategoryLegendLabel)} />
-                      <BarStack radius={isMonthlyDense ? [2, 2, 0, 0] : [4, 4, 0, 0]}>
+                      <RoundedBarStack barCount={monthlyData.length} categoryGapPercent={monthlyBarGapPercent}>
                         {monthlyCategoriesPresent.map((cat, index) => (
                           <Bar
                             key={cat}
@@ -1253,7 +1258,7 @@ export default function StatsPage() {
                             animationEasing={BAR_ANIM_EASING}
                           />
                         ))}
-                      </BarStack>
+                      </RoundedBarStack>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1280,13 +1285,13 @@ export default function StatsPage() {
                   className="h-64 w-full bar-anim"
                 >
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={yearlyData} margin={{ top: 20, right: 30, left: 10, bottom: 4 }} barCategoryGap="30%" maxBarSize={56}>
+                    <BarChart data={yearlyData} margin={{ top: 20, right: 30, left: 10, bottom: 4 }} barCategoryGap={`${BAR_GAP_PERCENT}%`} maxBarSize={MAX_BAR_SIZE}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartChrome.gridStroke} />
                       <XAxis dataKey="year" fontSize={10} axisLine={false} tickLine={false} dy={10} tick={{ fill: chartChrome.axisTick }} tickFormatter={yearFormatter} />
                       <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{ fill: chartChrome.axisTick }} width={65} tickFormatter={numberTickFormatter} />
                       <Tooltip wrapperStyle={{ zIndex: 10 }} cursor={{ fill: chartChrome.cursorFill }} content={renderStackedBarTooltip(yearTooltipLabelFormatter)} />
                       <Legend verticalAlign="bottom" content={renderGridLegend(renderCategoryLegendLabel)} />
-                      <BarStack radius={[4, 4, 0, 0]}>
+                      <RoundedBarStack barCount={yearlyData.length} categoryGapPercent={BAR_GAP_PERCENT}>
                         {yearlyCategoriesPresent.map((cat, index) => (
                           <Bar
                             key={cat}
@@ -1298,7 +1303,7 @@ export default function StatsPage() {
                             animationEasing={BAR_ANIM_EASING}
                           />
                         ))}
-                      </BarStack>
+                      </RoundedBarStack>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
