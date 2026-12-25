@@ -32,7 +32,7 @@ Constraints are the last line of validation. Keep them in sync with the UI.
   | `records.fill_type` | `records_fill_type_check` | `FILL_TYPES` in `lib/fuelTypes.ts` |
   | `recurring_costs.frequency` | `recurring_costs_frequency_check` | `FREQUENCY_OPTIONS` in `components/RecurringTab.tsx` |
   | `wishlists.genre` | `wishlists_genre_check` | `WISHLIST_GENRES` in `lib/wishlistGenres.ts` |
-  | `wishlists.status` | `wishlists_status_check` | `WISH_STATUS_KEYS` in `app/garage/page.tsx` |
+  | `wishlists.status` | `wishlists_status_check` | `WISH_STATUS_KEYS` in `components/WishlistTab.tsx` |
 
   Adding a value to one of these lists needs a migration that updates the constraint, or saves fail.
 - `cars.fuel_type` has no constraint; `FUEL_TYPES` in `lib/fuelTypes.ts` is the only list.
