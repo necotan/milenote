@@ -5,6 +5,7 @@ import type { CSSProperties, ReactElement, ReactNode } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SegmentedToggle } from "@/components/ui/SegmentedToggle"
+import { FuelSummaryCard } from "@/components/FuelSummaryCard"
 import { MAX_BAR_SIZE, RoundedBarStack } from "@/components/RoundedBarStack"
 import { Skeleton, SkeletonTabs, SkeletonText } from "@/components/ui/skeleton"
 import {
@@ -23,6 +24,7 @@ import { useCars } from "@/lib/hooks/useCars"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { getOwnershipStartYear, getYearlyRange, getYearRowState } from "@/lib/yearlyStats"
 import { getRecentMonthKeys } from "@/lib/monthlyStats"
+import { summarizeFuelRecords } from "@/lib/fuelStats"
 import { toISODate } from "@/lib/date/calendar"
 
 const CATEGORY_MAP_COLORFUL: Record<string, { color: string }> = {
@@ -86,26 +88,6 @@ const DENSE_BAR_GAP_PERCENT = 15
 
 // スマホ幅でも年ラベルが重ならない上限
 const YEARLY_RANGE_LIMITS = { min: 3, max: 10 }
-
-type Record_ = {
-  category: string
-  amount: number
-  date: string
-  fuel_amount: string | number | null
-  car_id: string | null
-}
-
-// 燃料種別ごとのCO₂排出係数 (kg-CO₂/L)
-// EV・FCV(水素)は走行時排出ゼロ、その他/未設定はガソリン相当として扱う
-const CO2_COEFFICIENT: Record<string, number> = {
-  "regular": 2.32,
-  "premium": 2.32,
-  "diesel": 2.62,
-  "ev": 0,
-  "hydrogen": 0,
-  "other": 2.32,
-}
-const CO2_COEFFICIENT_DEFAULT = 2.32
 
 const estimateLabelWidth = (text: string): number => {
   let width = 0
@@ -524,33 +506,6 @@ const CategoryBreakdownCard = memo(function CategoryBreakdownCard({
   )
 })
 
-function BentoTile({
-  label, value, unit, note, className = "",
-}: {
-  label: string
-  value: string
-  unit: string
-  note?: ReactElement
-  className?: string
-}) {
-  return (
-    <div className={`rounded-xl p-4 bg-slate-50 dark:bg-surface-2 ${className}`}>
-      <p className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{label}</p>
-      <div className="flex items-baseline gap-1 mt-1.5">
-        <span className="text-xl font-bold tabular-nums text-slate-800 dark:text-foreground tracking-tight">
-          {value}
-        </span>
-        {unit && (
-          <span className="text-xs font-medium text-slate-500 dark:text-muted-foreground">
-            {unit}
-          </span>
-        )}
-      </div>
-      {note && <div className="mt-1.5">{note}</div>}
-    </div>
-  )
-}
-
 export default function StatsPage() {
   const { user, isLoading: userLoading } = useSupabaseUser()
   const userId = user?.id ?? null
@@ -795,46 +750,10 @@ export default function StatsPage() {
   const moonPercent = Math.min(((totalOdo / distanceToMoon) * 100), 100).toFixed(1)
   const remainingMoonDist = Math.max(distanceToMoon - totalOdo, 0)
 
-  // 給油系統計（EV車の充電記録・FCV車の充填記録は別集計するためここでは除外）
-  const isEvRecord = (r: Record_) => (r.car_id ? carFuelTypes.get(r.car_id) : null) === "ev"
-  const isHydrogenRecord = (r: Record_) => (r.car_id ? carFuelTypes.get(r.car_id) : null) === "hydrogen"
-  const fuelRecords = records.filter(r => r.category === "fuel" && !isEvRecord(r) && !isHydrogenRecord(r))
-  const totalFuelAmount = fuelRecords.reduce((sum, r) => {
-    const liters = r.fuel_amount ? parseFloat(String(r.fuel_amount)) : 0
-    return sum + (isNaN(liters) ? 0 : liters)
-  }, 0)
-  const fuelCount = fuelRecords.length
-  const totalFuelCost = fuelRecords.reduce((sum, r) => sum + r.amount, 0)
-  const avgUnitPrice = totalFuelAmount > 0 ? totalFuelCost / totalFuelAmount : 0
-  const co2Emission = fuelRecords.reduce((sum, r) => {
-    const liters = r.fuel_amount ? parseFloat(String(r.fuel_amount)) : 0
-    if (isNaN(liters)) return sum
-    const fuelType = r.car_id ? carFuelTypes.get(r.car_id) : null
-    const coefficient = fuelType && fuelType in CO2_COEFFICIENT
-      ? CO2_COEFFICIENT[fuelType]
-      : CO2_COEFFICIENT_DEFAULT
-    return sum + liters * coefficient
-  }, 0)
-
-  // EV充電系統計（EV車の給油カテゴリ記録を kWh 建てで集計）
-  const chargeRecords = records.filter(r => r.category === "fuel" && isEvRecord(r))
-  const totalChargeAmount = chargeRecords.reduce((sum, r) => {
-    const kwh = r.fuel_amount ? parseFloat(String(r.fuel_amount)) : 0
-    return sum + (isNaN(kwh) ? 0 : kwh)
-  }, 0)
-  const chargeCount = chargeRecords.length
-  const totalChargeCost = chargeRecords.reduce((sum, r) => sum + r.amount, 0)
-  const avgChargeUnitPrice = totalChargeAmount > 0 ? totalChargeCost / totalChargeAmount : 0
-
-  // FCV充填系統計（FCV車の給油カテゴリ記録を kg 建てで集計）
-  const hydrogenRecords = records.filter(r => r.category === "fuel" && isHydrogenRecord(r))
-  const totalHydrogenAmount = hydrogenRecords.reduce((sum, r) => {
-    const kg = r.fuel_amount ? parseFloat(String(r.fuel_amount)) : 0
-    return sum + (isNaN(kg) ? 0 : kg)
-  }, 0)
-  const hydrogenCount = hydrogenRecords.length
-  const totalHydrogenCost = hydrogenRecords.reduce((sum, r) => sum + r.amount, 0)
-  const avgHydrogenUnitPrice = totalHydrogenAmount > 0 ? totalHydrogenCost / totalHydrogenAmount : 0
+  const { byUnit: fuelByUnit, co2Emission } = useMemo(
+    () => summarizeFuelRecords(records, carFuelTypes),
+    [records, carFuelTypes]
+  )
 
   // ロケール対応の月フォーマッター（tickFormatter の参照を useCallback で固定し、line アニメの再生を防ぐ）
   const monthFormatter = useCallback((v: string) => {
@@ -1064,120 +983,9 @@ export default function StatsPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-none bg-white dark:bg-card">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-sm font-bold pl-4 text-slate-600 dark:text-muted-foreground">
-                {t("stats.fuel_summary")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="px-4 pb-4 pt-0">
-              <div className="grid grid-cols-2 gap-3">
-                <BentoTile
-                  label={t("stats.total_fuel")}
-                  value={totalFuelAmount.toFixed(1)}
-                  unit={t("stats.unit_liter")}
-                />
-                <BentoTile
-                  label={t("stats.fuel_count")}
-                  value={fuelCount.toLocaleString()}
-                  unit={t("stats.unit_count_times")}
-                />
-                <BentoTile
-                  label={t("stats.total_fuel_cost")}
-                  value={`¥${totalFuelCost.toLocaleString()}`}
-                  unit=""
-                />
-                <BentoTile
-                  label={t("stats.avg_unit_price")}
-                  value={Math.round(avgUnitPrice).toLocaleString()}
-                  unit={t("stats.unit_yen_per_liter")}
-                />
-                {/* CO₂タイル(1枠だけ余るため2列分を使って1行にまとめる) */}
-                <BentoTile
-                  label={t("stats.co2_emission")}
-                  value={Math.round(co2Emission).toLocaleString()}
-                  unit={t("stats.unit_kg")}
-                  className="col-span-2"
-                  note={
-                    <p className="text-[11px] text-slate-500 dark:text-muted-foreground flex items-center gap-1">
-                      <span title={t("stats.co2_note_tooltip")}>
-                        <Info size={11} className="text-slate-500 dark:text-muted-foreground cursor-help shrink-0" />
-                      </span>
-                      {t("stats.co2_note")}
-                    </p>
-                  }
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {chargeCount > 0 && (
-            <Card className="border-none bg-white dark:bg-card">
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm font-bold pl-4 text-slate-600 dark:text-muted-foreground">
-                  {t("stats.charge_summary")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-4 pb-4 pt-0">
-                <div className="grid grid-cols-2 gap-3">
-                  <BentoTile
-                    label={t("stats.total_charge")}
-                    value={totalChargeAmount.toFixed(1)}
-                    unit={t("stats.unit_kwh")}
-                  />
-                  <BentoTile
-                    label={t("stats.charge_count")}
-                    value={chargeCount.toLocaleString()}
-                    unit={t("stats.unit_count_times")}
-                  />
-                  <BentoTile
-                    label={t("stats.total_charge_cost")}
-                    value={`¥${totalChargeCost.toLocaleString()}`}
-                    unit=""
-                  />
-                  <BentoTile
-                    label={t("stats.avg_charge_unit_price")}
-                    value={Math.round(avgChargeUnitPrice).toLocaleString()}
-                    unit={t("stats.unit_yen_per_kwh")}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {hydrogenCount > 0 && (
-            <Card className="border-none bg-white dark:bg-card">
-              <CardHeader className="p-4 pb-2">
-                <CardTitle className="text-sm font-bold pl-4 text-slate-600 dark:text-muted-foreground">
-                  {t("stats.hydrogen_summary")}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="px-4 pb-4 pt-0">
-                <div className="grid grid-cols-2 gap-3">
-                  <BentoTile
-                    label={t("stats.total_hydrogen")}
-                    value={totalHydrogenAmount.toFixed(1)}
-                    unit={t("stats.unit_kg")}
-                  />
-                  <BentoTile
-                    label={t("stats.hydrogen_count")}
-                    value={hydrogenCount.toLocaleString()}
-                    unit={t("stats.unit_count_times")}
-                  />
-                  <BentoTile
-                    label={t("stats.total_hydrogen_cost")}
-                    value={`¥${totalHydrogenCost.toLocaleString()}`}
-                    unit=""
-                  />
-                  <BentoTile
-                    label={t("stats.avg_hydrogen_unit_price")}
-                    value={Math.round(avgHydrogenUnitPrice).toLocaleString()}
-                    unit={t("stats.unit_yen_per_kg")}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          <FuelSummaryCard unit="l" summary={fuelByUnit.l} co2Emission={co2Emission} />
+          {fuelByUnit.kwh.count > 0 && <FuelSummaryCard unit="kwh" summary={fuelByUnit.kwh} />}
+          {fuelByUnit.kg.count > 0 && <FuelSummaryCard unit="kg" summary={fuelByUnit.kg} />}
         </TabsContent>
 
         <TabsContent value="cost" className="space-y-6 outline-none">
