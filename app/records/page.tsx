@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { FormSection } from "@/components/ui/FormSection"
 import { SwitchRow } from "@/components/ui/ListGroup"
-import { X, Fuel, Wrench, Settings, Receipt, Shield, FileText, CarFront, Pencil, Trash2, Ticket, ChevronLeft, ChevronRight, Hammer, ClipboardList, Droplets, BatteryCharging, Atom } from "lucide-react"
+import { X, Fuel, Receipt, CarFront, Pencil, Trash2, Ticket, ChevronLeft, ChevronRight, ClipboardList, BatteryCharging, Atom } from "lucide-react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { useTranslation } from "@/lib/i18n"
@@ -36,28 +36,14 @@ import { ExpandableNote } from "@/components/ui/ExpandableNote"
 import RecurringTab from "@/components/RecurringTab"
 import { ReceiptScanButton } from "@/components/ReceiptScanButton"
 import type { ParsedFuelReceipt } from "@/lib/receipt/parseFuelReceipt"
+import { CATEGORIES } from "@/lib/recordCategories"
 import { SUB_CATEGORIES, type SubCategorySlug } from "@/lib/subcategories"
 import { FILL_TYPES, getFillTypeLabelKey, getFuelUnit, type FillType } from "@/lib/fuelTypes"
 import { deriveFuelUnitPrice } from "@/lib/fuelUnitPrice"
 import { toISODate } from "@/lib/date/calendar"
 import { estimateOdoAtDate } from "@/lib/odoEstimate"
 import { recalcCarOdo } from "@/lib/carOdo"
-import type { LucideIcon } from "lucide-react"
 import type { Car, CarRecord } from "@/lib/types"
-
-// キーは DB の CHECK 制約（records / recurring_costs の category_check）と一致させており、増やすときは migration も追加する
-export const CATEGORIES: Record<string, { icon: LucideIcon; color: string; bg: string }> = {
-  fuel: { icon: Fuel, color: "text-blue-500", bg: "bg-blue-50 dark:bg-surface-2" },
-  maintenance: { icon: Wrench, color: "text-orange-500", bg: "bg-orange-50 dark:bg-surface-2" },
-  inspection: { icon: ClipboardList, color: "text-teal-500", bg: "bg-teal-50 dark:bg-surface-2" },
-  repair: { icon: Hammer, color: "text-rose-500", bg: "bg-rose-50 dark:bg-surface-2" },
-  custom: { icon: Settings, color: "text-purple-500", bg: "bg-purple-50 dark:bg-surface-2" },
-  carwash: { icon: Droplets, color: "text-cyan-500", bg: "bg-cyan-50 dark:bg-surface-2" },
-  highway: { icon: Ticket, color: "text-indigo-500", bg: "bg-indigo-50 dark:bg-surface-2" },
-  tax: { icon: Receipt, color: "text-red-500", bg: "bg-red-50 dark:bg-surface-2" },
-  insurance: { icon: Shield, color: "text-green-500", bg: "bg-green-50 dark:bg-surface-2" },
-  other: { icon: FileText, color: "text-slate-600 dark:text-muted-foreground", bg: "bg-slate-50 dark:bg-surface-2" },
-}
 
 // 給油フォームの相互自動計算で、入力元になったフィールド
 type FuelCalcField = "amount" | "fuelUnitPrice" | "fuelAmount"
