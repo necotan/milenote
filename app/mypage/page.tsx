@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label"
 import { Card } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { ListGroup } from "@/components/ui/ListGroup"
+import { SettingsCard, SettingsCardSkeleton } from "@/components/ui/SettingsCard"
+import { SettingsToggle } from "@/components/ui/SettingsToggle"
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogActionButton } from "@/components/ui/dialog"
 import { User, LogOut, Wrench, LayoutTemplate, Globe, Accessibility, Download, Car, Bell, BarChart3, GripVertical, ChevronRight, Droplet, Filter, Cog, Snowflake, RefreshCw, BatteryFull, Disc, ClipboardCheck, CarFront, AtSign, Info, Lock } from "lucide-react"
@@ -131,17 +133,6 @@ function ChipPresetRow({
           {customLabel}
         </button>
       )}
-    </div>
-  )
-}
-
-function MypageSkeletonDesc({ titleWidth }: { titleWidth: string }) {
-  return (
-    <div className="md:w-1/3 pt-6 pb-6 px-0 mx-6 md:px-6 md:mx-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-border bg-white dark:bg-card space-y-2">
-      <SkeletonText size="base" className={titleWidth} />
-      {/* 実カードの説明文は leading-relaxed のため行間を明示する */}
-      <SkeletonText size="xs" leading="relaxed" className="w-full" />
-      <SkeletonText size="xs" leading="relaxed" className="w-4/5" />
     </div>
   )
 }
@@ -659,94 +650,70 @@ export default function MyPage() {
         </div>
       </header>
       <div className="space-y-8">
-        {/* 実カードは Card 自体の py-4 により区切り線が上下の枠に接しないため、ただの div であるスケルトンにも同じ py-4 を付与する */}
-        <div className="bg-white dark:bg-card rounded-xl overflow-hidden py-4">
-          <div className="md:flex">
-            <MypageSkeletonDesc titleWidth="w-24" />
-            <div className="md:w-2/3 px-6 py-3">
-              <ListGroup>
-                {[...Array(2)].map((_, i) => (
-                  <div key={i} className="flex items-center gap-3 px-1 py-3">
-                    <Skeleton className="h-4 w-4 rounded-full shrink-0" />
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <SkeletonText size="11px" className="w-16" />
-                      <SkeletonText size="sm" className="w-32" />
+        <SettingsCardSkeleton titleWidth="w-24" compact>
+          <ListGroup>
+            {[...Array(2)].map((_, i) => (
+              <div key={i} className="flex items-center gap-3 px-1 py-3">
+                <Skeleton className="h-4 w-4 rounded-full shrink-0" />
+                <div className="flex-1 min-w-0 space-y-1">
+                  <SkeletonText size="11px" className="w-16" />
+                  <SkeletonText size="sm" className="w-32" />
+                </div>
+              </div>
+            ))}
+          </ListGroup>
+        </SettingsCardSkeleton>
+        <SettingsCardSkeleton titleWidth="w-32">
+          <div className="space-y-5">
+            {[4, 3, 3].map((count, ci) => (
+              <div key={ci}>
+                <SkeletonText size="11px" className="w-20 mb-2" />
+                <ListGroup>
+                  {[...Array(count)].map((_, i) => (
+                    <div key={i} className="flex items-center gap-3 px-1 py-3">
+                      <Skeleton className="h-[18px] w-[18px] rounded-full shrink-0" />
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <SkeletonText size="sm" className="w-28" />
+                        <SkeletonText size="xs" className="w-40" />
+                      </div>
+                      <Skeleton className="h-5 w-9 rounded-full shrink-0" />
                     </div>
-                  </div>
-                ))}
-              </ListGroup>
-            </div>
-          </div>
-        </div>
-        <div className="bg-white dark:bg-card rounded-xl overflow-hidden py-4">
-          <div className="md:flex">
-            <MypageSkeletonDesc titleWidth="w-32" />
-            <div className="md:w-2/3 p-6">
-              <div className="space-y-5">
-                {[4, 3, 3].map((count, ci) => (
-                  <div key={ci}>
-                    <SkeletonText size="11px" className="w-20 mb-2" />
-                    <ListGroup>
-                      {[...Array(count)].map((_, i) => (
-                        <div key={i} className="flex items-center gap-3 px-1 py-3">
-                          <Skeleton className="h-[18px] w-[18px] rounded-full shrink-0" />
-                          <div className="flex-1 min-w-0 space-y-1">
-                            <SkeletonText size="sm" className="w-28" />
-                            <SkeletonText size="xs" className="w-40" />
-                          </div>
-                          <Skeleton className="h-5 w-9 rounded-full shrink-0" />
-                        </div>
-                      ))}
-                    </ListGroup>
-                  </div>
-                ))}
+                  ))}
+                </ListGroup>
               </div>
+            ))}
+          </div>
+        </SettingsCardSkeleton>
+        <SettingsCardSkeleton titleWidth="w-28">
+          <Skeleton className="h-9 w-40 rounded-full" />
+        </SettingsCardSkeleton>
+        <SettingsCardSkeleton titleWidth="w-32">
+          <div className="space-y-6">
+            {/* 実要素は Label（leading-none を内包）なので行間を明示する */}
+            <div className="space-y-2">
+              <SkeletonText size="xs" leading="none" className="w-32" />
+              <Skeleton className="h-9 w-44 rounded-full" />
+            </div>
+            <div className="space-y-2">
+              <SkeletonText size="xs" leading="none" className="w-24" />
+              <Skeleton className="h-9 w-44 rounded-full" />
             </div>
           </div>
-        </div>
-        <div className="bg-white dark:bg-card rounded-xl overflow-hidden py-4">
-          <div className="md:flex">
-            <MypageSkeletonDesc titleWidth="w-28" />
-            <div className="md:w-2/3 p-6">
-              <Skeleton className="h-9 w-40 rounded-full" />
-            </div>
-          </div>
-        </div>
-        <div className="bg-white dark:bg-card rounded-xl overflow-hidden py-4">
-          <div className="md:flex">
-            <MypageSkeletonDesc titleWidth="w-32" />
-            <div className="md:w-2/3 p-6 space-y-6">
-              {/* 実要素は Label（leading-none を内包）なので行間を明示する */}
-              <div className="space-y-2">
-                <SkeletonText size="xs" leading="none" className="w-32" />
-                <Skeleton className="h-9 w-44 rounded-full" />
+        </SettingsCardSkeleton>
+        <SettingsCardSkeleton titleWidth="w-32">
+          <ListGroup className="lg:hidden max-w-md">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="flex items-center gap-3 px-1 py-2.5">
+                <Skeleton className="h-8 w-8 rounded-lg shrink-0" />
+                <SkeletonText size="sm" className="w-28" />
               </div>
-              <div className="space-y-2">
-                <SkeletonText size="xs" leading="none" className="w-24" />
-                <Skeleton className="h-9 w-44 rounded-full" />
-              </div>
-            </div>
+            ))}
+          </ListGroup>
+          <div className="hidden lg:block max-w-md space-y-4">
+            <Skeleton className="h-8 w-full rounded-lg" />
+            <Skeleton className="h-8 w-full rounded-lg" />
           </div>
-        </div>
-        <div className="bg-white dark:bg-card rounded-xl overflow-hidden py-4">
-          <div className="md:flex">
-            <MypageSkeletonDesc titleWidth="w-32" />
-            <div className="md:w-2/3 p-6">
-              <ListGroup className="lg:hidden max-w-md">
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="flex items-center gap-3 px-1 py-2.5">
-                    <Skeleton className="h-8 w-8 rounded-lg shrink-0" />
-                    <SkeletonText size="sm" className="w-28" />
-                  </div>
-                ))}
-              </ListGroup>
-              <div className="hidden lg:block max-w-md space-y-4">
-                <Skeleton className="h-8 w-full rounded-lg" />
-                <Skeleton className="h-8 w-full rounded-lg" />
-              </div>
-            </div>
-          </div>
-        </div>
+        </SettingsCardSkeleton>
         {/* 実カードはフッター(border-t)を持つCardのため、Card自体のpbは0になり、pt-4のみ効いている */}
         <div className="bg-white dark:bg-card rounded-xl overflow-hidden pt-4">
           <div className="p-6 space-y-2">
@@ -775,296 +742,173 @@ export default function MyPage() {
       </header>
 
       <div className="space-y-8">
-        <Card className="border-none bg-white dark:bg-card overflow-hidden rounded-xl">
-          <div className="md:flex">
-            <div className="md:w-1/3 pt-6 pb-6 px-0 mx-6 md:px-6 md:mx-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-border bg-white dark:bg-card">
-              <h2 className="text-base font-bold text-slate-800 dark:text-foreground flex items-center gap-2 mb-2">
-                <User size={18} className="text-slate-600 dark:text-muted-foreground" /> {t("mypage.profile")}
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed">
-                {t("mypage.profile_desc")}
-              </p>
-            </div>
+        <SettingsCard icon={User} title={t("mypage.profile")} description={t("mypage.profile_desc")} compact>
+          <ListGroup>
+            <ProfileFieldRow
+              icon={User}
+              label={t("mypage.display_name")}
+              value={displayName}
+              placeholder="milenote_user"
+              onClick={() => setProfileDialogField("display_name")}
+            />
+            <ProfileFieldRow
+              icon={AtSign}
+              label={t("mypage.user_id")}
+              value={username}
+              placeholder="milenote_user"
+              onClick={() => setProfileDialogField("user_id")}
+            />
+          </ListGroup>
+        </SettingsCard>
 
-            <div className="md:w-2/3 px-6 py-3">
-              <ListGroup>
-                <ProfileFieldRow
-                  icon={User}
-                  label={t("mypage.display_name")}
-                  value={displayName}
-                  placeholder="milenote_user"
-                  onClick={() => setProfileDialogField("display_name")}
-                />
-                <ProfileFieldRow
-                  icon={AtSign}
-                  label={t("mypage.user_id")}
-                  value={username}
-                  placeholder="milenote_user"
-                  onClick={() => setProfileDialogField("user_id")}
-                />
-              </ListGroup>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="border-none bg-white dark:bg-card overflow-hidden rounded-xl">
-          <div className="md:flex">
-            <div className="md:w-1/3 pt-6 pb-6 px-0 mx-6 md:px-6 md:mx-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-border bg-white dark:bg-card">
-              <h2 className="text-base font-bold text-slate-800 dark:text-foreground flex items-center gap-2 mb-2">
-                <Wrench size={18} className="text-slate-600 dark:text-muted-foreground" /> {t("mypage.maintenance_settings")}
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed mb-4">
-                {t("mypage.maintenance_desc")}
-              </p>
-            </div>
-
-            <div className="md:w-2/3 p-6">
-              <div className="space-y-5">
-                {MAINT_CATEGORIES.map((category) => (
-                  <div key={category.key}>
-                    <p className="text-[11px] font-bold text-slate-500 dark:text-muted-foreground mb-2 px-1">
-                      {t(`mypage.maint_category_${category.key}`)}
-                    </p>
-                    <ListGroup>
-                      {category.items.map((key) => (
-                        <MaintenanceItemRow
-                          key={key}
-                          itemKey={key}
-                          setting={maintSettings[key] ?? DEFAULT_MAINT_SETTINGS[key]}
-                          onOpenEdit={() => setMaintDialogKey(key)}
-                          onToggleEnabled={(v) => handleMaintToggle(key, v)}
-                          t={t}
-                        />
-                      ))}
-                    </ListGroup>
-                  </div>
-                ))}
+        <SettingsCard icon={Wrench} title={t("mypage.maintenance_settings")} description={t("mypage.maintenance_desc")}>
+          <div className="space-y-5">
+            {MAINT_CATEGORIES.map((category) => (
+              <div key={category.key}>
+                <p className="text-[11px] font-bold text-slate-500 dark:text-muted-foreground mb-2 px-1">
+                  {t(`mypage.maint_category_${category.key}`)}
+                </p>
+                <ListGroup>
+                  {category.items.map((key) => (
+                    <MaintenanceItemRow
+                      key={key}
+                      itemKey={key}
+                      setting={maintSettings[key] ?? DEFAULT_MAINT_SETTINGS[key]}
+                      onOpenEdit={() => setMaintDialogKey(key)}
+                      onToggleEnabled={(v) => handleMaintToggle(key, v)}
+                      t={t}
+                    />
+                  ))}
+                </ListGroup>
               </div>
-            </div>
+            ))}
           </div>
-        </Card>
+        </SettingsCard>
 
-        <Card className="border-none bg-white dark:bg-card overflow-hidden rounded-xl">
-          <div className="md:flex">
-            <div className="md:w-1/3 pt-6 pb-6 px-0 mx-6 md:px-6 md:mx-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-border bg-white dark:bg-card">
-              <h2 className="text-base font-bold text-slate-800 dark:text-foreground flex items-center gap-2 mb-2">
-                <Globe size={18} className="text-slate-600 dark:text-muted-foreground" /> {t("mypage.language")}
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed mb-4">
-                {t("mypage.language_desc")}
-              </p>
-            </div>
+        <SettingsCard icon={Globe} title={t("mypage.language")} description={t("mypage.language_desc")}>
+          <SettingsToggle
+            value={locale}
+            onChange={setLocale}
+            options={[
+              { value: "ja", label: t("mypage.language_ja") },
+              { value: "en", label: t("mypage.language_en") },
+            ]}
+          />
+        </SettingsCard>
 
-            <div className="md:w-2/3 p-6">
-              <div className="inline-flex rounded-full bg-slate-100 dark:bg-surface-2 p-1">
-                <button
-                  onClick={() => setLocale("ja")}
-                  className={`px-5 py-1.5 rounded-full text-sm font-bold transition-all ${
-                    locale === "ja"
-                      ? "bg-white dark:bg-surface-3 text-slate-900 dark:text-foreground shadow-sm"
-                      : "text-slate-600 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground"
-                  }`}
-                >
-                  {t("mypage.language_ja")}
-                </button>
-                <button
-                  onClick={() => setLocale("en")}
-                  className={`px-5 py-1.5 rounded-full text-sm font-bold transition-all ${
-                    locale === "en"
-                      ? "bg-white dark:bg-surface-3 text-slate-900 dark:text-foreground shadow-sm"
-                      : "text-slate-600 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground"
-                  }`}
-                >
-                  {t("mypage.language_en")}
-                </button>
-              </div>
-            </div>
+        <SettingsCard icon={Accessibility} title={t("mypage.accessibility")} description={t("mypage.accessibility_desc")}>
+          <Label className="text-slate-700 dark:text-foreground font-bold text-xs">
+            {t("mypage.chart_color_mode")}
+          </Label>
+          <SettingsToggle
+            className="mt-2"
+            value={isColorful ? "colorful" : "basic"}
+            onChange={(value) => handleColorfulChange(value === "colorful")}
+            options={[
+              { value: "basic", label: t("mypage.chart_color_basic") },
+              { value: "colorful", label: t("mypage.chart_color_colorful") },
+            ]}
+          />
+          <p className="text-xs text-slate-500 dark:text-muted-foreground mt-1.5 flex items-center gap-1">
+            <span title={t("mypage.chart_color_mode_tooltip")}>
+              <Info size={13} className="text-slate-500 dark:text-muted-foreground cursor-help shrink-0" />
+            </span>
+            {isColorful ? t("mypage.chart_color_colorful_note") : t("mypage.chart_color_basic_note")}
+          </p>
+
+          <div className="mt-6">
+            <Label className="text-slate-700 dark:text-foreground font-bold text-xs">{t("mypage.theme_mode")}</Label>
+            <SettingsToggle
+              className="mt-2"
+              value={THEME_OPTIONS.find(({ value }) => themeMounted && resolvedTheme === value)?.value ?? null}
+              onChange={setTheme}
+              options={THEME_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+            />
           </div>
-        </Card>
+        </SettingsCard>
 
-        <Card className="border-none bg-white dark:bg-card overflow-hidden rounded-xl">
-          <div className="md:flex">
-            <div className="md:w-1/3 pt-6 pb-6 px-0 mx-6 md:px-6 md:mx-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-border bg-white dark:bg-card">
-              <h2 className="text-base font-bold text-slate-800 dark:text-foreground flex items-center gap-2 mb-2">
-                <Accessibility size={18} className="text-slate-600 dark:text-muted-foreground" /> {t("mypage.accessibility")}
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed mb-4">
-                {t("mypage.accessibility_desc")}
-              </p>
-            </div>
-
-            <div className="md:w-2/3 p-6">
-              <Label className="text-slate-700 dark:text-foreground font-bold text-xs">
-                {t("mypage.chart_color_mode")}
-              </Label>
-              <div className="inline-flex rounded-full bg-slate-100 dark:bg-surface-2 p-1 mt-2">
-                <button
-                  onClick={() => handleColorfulChange(false)}
-                  className={`px-5 py-1.5 rounded-full text-sm font-bold transition-all ${
-                    !isColorful
-                      ? "bg-white dark:bg-surface-3 text-slate-900 dark:text-foreground shadow-sm"
-                      : "text-slate-600 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground"
+        <SettingsCard icon={LayoutTemplate} title={t("mypage.home_order")} description={t("mypage.home_order_desc")}>
+          <div className="lg:hidden">
+          <ListGroup className="max-w-md">
+            {homeOrder.map((sectionId, index) => {
+              const isDragging = dragId === sectionId
+              let translateY = 0
+              if (isDragging) {
+                translateY = dragOffset
+              } else if (dragInfo && targetIndex !== null) {
+                const { startIndex, step } = dragInfo
+                // ドラッグ中のカードが入る隙間を作るため、間のカードをずらす
+                if (startIndex < targetIndex && index > startIndex && index <= targetIndex) {
+                  translateY = -step
+                } else if (startIndex > targetIndex && index < startIndex && index >= targetIndex) {
+                  translateY = step
+                }
+              }
+              return (
+                <div
+                  key={sectionId}
+                  ref={(el) => {
+                    rowRefs.current[index] = el
+                  }}
+                  style={{
+                    transform: isDragging ? `translateY(${translateY}px) scale(1.02)` : `translateY(${translateY}px)`,
+                    transition: isDragging || justDroppedId === sectionId ? "none" : "transform 200ms ease",
+                    zIndex: isDragging ? 10 : 0,
+                  }}
+                  className={`relative flex items-center gap-3 bg-white dark:bg-card px-1 py-2.5 select-none ${
+                    isDragging ? "rounded-lg shadow-lg ring-1 ring-slate-300 dark:ring-surface-border" : ""
                   }`}
                 >
-                  {t("mypage.chart_color_basic")}
-                </button>
-                <button
-                  onClick={() => handleColorfulChange(true)}
-                  className={`px-5 py-1.5 rounded-full text-sm font-bold transition-all ${
-                    isColorful
-                      ? "bg-white dark:bg-surface-3 text-slate-900 dark:text-foreground shadow-sm"
-                      : "text-slate-600 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground"
-                  }`}
-                >
-                  {t("mypage.chart_color_colorful")}
-                </button>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-muted-foreground mt-1.5 flex items-center gap-1">
-                <span title={t("mypage.chart_color_mode_tooltip")}>
-                  <Info size={13} className="text-slate-500 dark:text-muted-foreground cursor-help shrink-0" />
-                </span>
-                {isColorful ? t("mypage.chart_color_colorful_note") : t("mypage.chart_color_basic_note")}
-              </p>
-
-              <div className="mt-6">
-                <Label className="text-slate-700 dark:text-foreground font-bold text-xs">{t("mypage.theme_mode")}</Label>
-                <div className="inline-flex rounded-full bg-slate-100 dark:bg-surface-2 p-1 mt-2">
-                  {THEME_OPTIONS.map(({ value, labelKey }) => {
-                    const active = themeMounted && resolvedTheme === value
-                    return (
-                      <button
-                        key={value}
-                        onClick={() => setTheme(value)}
-                        className={`px-5 py-1.5 rounded-full text-sm font-bold transition-all ${
-                          active
-                            ? "bg-white dark:bg-surface-3 text-slate-900 dark:text-foreground shadow-sm"
-                            : "text-slate-600 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground"
-                        }`}
-                      >
-                        {t(labelKey)}
-                      </button>
-                    )
-                  })}
+                  <span className="flex items-center justify-center h-8 w-8 shrink-0 rounded-lg bg-slate-100 dark:bg-surface-3 text-slate-600 dark:text-foreground">
+                    {sectionIcons[sectionId]}
+                  </span>
+                  <span className="flex-1 min-w-0 text-sm font-bold text-slate-700 dark:text-foreground truncate">{t(`mypage.home_sections.${sectionId}`)}</span>
+                  <span
+                    onPointerDown={(e) => handleDragStart(e, index)}
+                    onPointerMove={handleDragMove}
+                    onPointerUp={handleDragEnd}
+                    onPointerCancel={handleDragEnd}
+                    role="button"
+                    aria-label={t("mypage.drag_handle")}
+                    className="flex items-center justify-center h-8 w-8 shrink-0 rounded-lg text-slate-500 dark:text-muted-foreground touch-none cursor-grab active:cursor-grabbing"
+                  >
+                    <GripVertical size={18} />
+                  </span>
                 </div>
-              </div>
+              )
+            })}
+          </ListGroup>
+          <p className="mt-3 text-[11px] text-slate-500 dark:text-muted-foreground font-medium">{t("mypage.home_order_hint")}</p>
+          </div>
+
+          <div className="hidden lg:block max-w-md">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("mypage.home_order_pc_car_position")}</span>
+              <SettingsToggle
+                size="sm"
+                value={carsFirst ? "left" : "right"}
+                onChange={handleCarPositionChange}
+                options={[
+                  { value: "left", label: t("mypage.home_order_pc_car_left") },
+                  { value: "right", label: t("mypage.home_order_pc_car_right") },
+                ]}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("mypage.home_order_pc_content_order")}</span>
+              <SettingsToggle
+                size="sm"
+                value={summaryFirst ? "summary" : "alerts"}
+                onChange={handleContentOrderChange}
+                options={[
+                  { value: "summary", label: t("home.this_month_cost"), icon: sectionIcons.summary },
+                  { value: "alerts", label: t("mypage.home_sections.alerts"), icon: sectionIcons.alerts },
+                ]}
+              />
             </div>
           </div>
-        </Card>
-
-        <Card className="border-none bg-white dark:bg-card overflow-hidden rounded-xl">
-          <div className="md:flex">
-            <div className="md:w-1/3 pt-6 pb-6 px-0 mx-6 md:px-6 md:mx-0 border-b md:border-b-0 md:border-r border-slate-200 dark:border-border bg-white dark:bg-card">
-              <h2 className="text-base font-bold text-slate-800 dark:text-foreground flex items-center gap-2 mb-2">
-                <LayoutTemplate size={18} className="text-slate-600 dark:text-muted-foreground" /> {t("mypage.home_order")}
-              </h2>
-              <p className="text-xs text-slate-600 dark:text-muted-foreground leading-relaxed mb-4">
-                {t("mypage.home_order_desc")}
-              </p>
-            </div>
-
-            <div className="md:w-2/3 p-6">
-              <div className="lg:hidden">
-              <ListGroup className="max-w-md">
-                {homeOrder.map((sectionId, index) => {
-                  const isDragging = dragId === sectionId
-                  let translateY = 0
-                  if (isDragging) {
-                    translateY = dragOffset
-                  } else if (dragInfo && targetIndex !== null) {
-                    const { startIndex, step } = dragInfo
-                    // ドラッグ中のカードが入る隙間を作るため、間のカードをずらす
-                    if (startIndex < targetIndex && index > startIndex && index <= targetIndex) {
-                      translateY = -step
-                    } else if (startIndex > targetIndex && index < startIndex && index >= targetIndex) {
-                      translateY = step
-                    }
-                  }
-                  return (
-                    <div
-                      key={sectionId}
-                      ref={(el) => {
-                        rowRefs.current[index] = el
-                      }}
-                      style={{
-                        transform: isDragging ? `translateY(${translateY}px) scale(1.02)` : `translateY(${translateY}px)`,
-                        transition: isDragging || justDroppedId === sectionId ? "none" : "transform 200ms ease",
-                        zIndex: isDragging ? 10 : 0,
-                      }}
-                      className={`relative flex items-center gap-3 bg-white dark:bg-card px-1 py-2.5 select-none ${
-                        isDragging ? "rounded-lg shadow-lg ring-1 ring-slate-300 dark:ring-surface-border" : ""
-                      }`}
-                    >
-                      <span className="flex items-center justify-center h-8 w-8 shrink-0 rounded-lg bg-slate-100 dark:bg-surface-3 text-slate-600 dark:text-foreground">
-                        {sectionIcons[sectionId]}
-                      </span>
-                      <span className="flex-1 min-w-0 text-sm font-bold text-slate-700 dark:text-foreground truncate">{t(`mypage.home_sections.${sectionId}`)}</span>
-                      <span
-                        onPointerDown={(e) => handleDragStart(e, index)}
-                        onPointerMove={handleDragMove}
-                        onPointerUp={handleDragEnd}
-                        onPointerCancel={handleDragEnd}
-                        role="button"
-                        aria-label={t("mypage.drag_handle")}
-                        className="flex items-center justify-center h-8 w-8 shrink-0 rounded-lg text-slate-500 dark:text-muted-foreground touch-none cursor-grab active:cursor-grabbing"
-                      >
-                        <GripVertical size={18} />
-                      </span>
-                    </div>
-                  )
-                })}
-              </ListGroup>
-              <p className="mt-3 text-[11px] text-slate-500 dark:text-muted-foreground font-medium">{t("mypage.home_order_hint")}</p>
-              </div>
-
-              <div className="hidden lg:block max-w-md">
-                <div className="flex items-center justify-between gap-3 mb-3">
-                  <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("mypage.home_order_pc_car_position")}</span>
-                  <div className="inline-flex bg-slate-100 dark:bg-surface-2 rounded-full p-1 shrink-0">
-                    {(["left", "right"] as const).map((position) => {
-                      const active = carsFirst ? position === "left" : position === "right"
-                      return (
-                        <button
-                          key={position}
-                          onClick={() => handleCarPositionChange(position)}
-                          className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
-                            active
-                              ? "bg-white dark:bg-surface-3 text-slate-900 dark:text-foreground shadow-sm"
-                              : "text-slate-600 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground"
-                          }`}
-                        >
-                          {t(`mypage.home_order_pc_car_${position}`)}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("mypage.home_order_pc_content_order")}</span>
-                  <div className="inline-flex bg-slate-100 dark:bg-surface-2 rounded-full p-1 shrink-0">
-                    {(["summary", "alerts"] as const).map((content) => {
-                      const active = summaryFirst ? content === "summary" : content === "alerts"
-                      return (
-                        <button
-                          key={content}
-                          onClick={() => handleContentOrderChange(content)}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
-                            active
-                              ? "bg-white dark:bg-surface-3 text-slate-900 dark:text-foreground shadow-sm"
-                              : "text-slate-600 dark:text-muted-foreground hover:text-slate-700 dark:hover:text-foreground"
-                          }`}
-                        >
-                          {sectionIcons[content]}
-                          {content === "summary" ? t("home.this_month_cost") : t("mypage.home_sections.alerts")}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Card>
+        </SettingsCard>
 
         <Card className="border-none bg-white dark:bg-card overflow-hidden rounded-xl">
           <div className="px-6 pt-6 pb-2">
