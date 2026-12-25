@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo } from "react"
 import { mutate as globalMutate } from "swr"
 import { Card, CardContent } from "@/components/ui/card"
-import { CarFront, TrendingUp, TrendingDown, Minus, List, ChevronLeft, ChevronRight, Fuel, Gauge, Image as ImageIcon } from "lucide-react"
+import { CarFront, TrendingUp, TrendingDown, Minus, List, ChevronLeft, ChevronRight, Fuel, Gauge } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { NumberInput } from "@/components/ui/NumberInput"
@@ -11,11 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter, DialogActionButton } from "@/components/ui/dialog"
 import { toast } from "sonner"
-import { useTranslation, formatDateLocale, formatMonthsPassedLocale } from "@/lib/i18n"
+import { useTranslation } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
-import { getCarImageStyle } from "@/utils/carImage"
 import { generateMaintAlerts, DEFAULT_MAINT_SETTINGS, type MaintSettings } from "@/lib/maintenanceAlerts"
 import { sumRecordAmountByCar, getCarTotalCost } from "@/lib/carTotals"
+import { CarCard, CarCardSkeleton } from "@/components/CarCard"
 import { MaintAlertCard } from "@/components/MaintenanceAlertViews"
 import { getFuelUnit } from "@/lib/fuelTypes"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
@@ -39,7 +39,7 @@ export default function Home() {
   const [odoCarId, setOdoCarId] = useState("")
   const [odoValue, setOdoValue] = useState("")
   const [odoSaving, setOdoSaving] = useState(false)
-  const { t, locale } = useTranslation()
+  const { t } = useTranslation()
 
   const { user, isLoading: userLoading } = useSupabaseUser()
   const userId = user?.id ?? null
@@ -154,42 +154,13 @@ export default function Home() {
       </header>
       <div className="flex flex-col lg:flex-row lg:items-stretch gap-6 lg:gap-8">
         <div className="lg:w-[380px] lg:shrink-0" style={{ order: homeOrder.indexOf("cars") }}>
-          <div className="bg-white dark:bg-card rounded-xl overflow-hidden">
-            <Skeleton className="aspect-[11/6] rounded-none" />
-            {/* 画像とテキストの間の余白（実要素は mt-1 だが、隣接する要素同士が接すると余白が無く見えるため広めにとる） */}
-            <div className="px-4 pt-3 pb-4 space-y-2">
-              <SkeletonText size="2xl" className="w-36 rounded-lg" />
-              <SkeletonText size="11px" className="w-48" />
-            </div>
-            <div className="grid grid-cols-2 mx-4 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0 divide-x [&>*:nth-child(even)]:border-e-0 divide-slate-200 dark:divide-border border-t border-b border-slate-200 dark:border-border">
-              {[...Array(2)].map((_, i) => (
-                <div key={i} className="p-4 space-y-2">
-                  <SkeletonText size="11px" className="w-16" />
-                  <SkeletonText size="lg" className="w-20" />
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 mx-4 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0 divide-x [&>*:nth-child(even)]:border-e-0 divide-slate-200 dark:divide-border border-b border-slate-200 dark:border-border">
-              {[...Array(2)].map((_, i) => (
-                <div key={i} className="p-4 space-y-2">
-                  <SkeletonText size="11px" className="w-16" />
-                  <SkeletonText size="lg" className="w-20" />
-                </div>
-              ))}
-            </div>
-            {/* 実カードと同じ text-xs を付け、内側の 9px/10px が継承する行間まで一致させる */}
-            <div className="p-4 flex flex-col gap-2.5 text-xs">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="flex justify-between items-center">
-                  <SkeletonText size="11px" className="w-20" />
-                  <SkeletonText size="11px" className="w-16" />
-                </div>
-              ))}
-            </div>
-            <div className="flex items-center justify-center mx-4 py-4 border-t border-slate-200 dark:border-border">
-              <Skeleton className="h-[30px] w-[140px] rounded-lg" />
-            </div>
-          </div>
+          <CarCardSkeleton
+            footer={
+              <div className="flex items-center justify-center mx-4 py-4 border-t border-slate-200 dark:border-border">
+                <Skeleton className="h-[30px] w-[140px] rounded-lg" />
+              </div>
+            }
+          />
         </div>
 
         <div
@@ -381,59 +352,11 @@ export default function Home() {
                 const safeIndex = Math.min(carIndex, cars.length - 1)
                 const car = cars[safeIndex]
                 return (
-                  <Card key={car.id} className="border-none overflow-hidden bg-white dark:bg-card p-0">
-                    <div className="relative aspect-[11/6] bg-neutral-300 dark:bg-neutral-800 w-full m-0 border-b border-slate-200 dark:border-border overflow-hidden">
-                      {car.image_url ? (
-                        // Storage の公開URLを直接表示し、getCarImageStyle の位置・ズームを img に当てるため next/image は使わない
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={car.image_url} alt={car.name} className="absolute inset-0 w-full h-full object-cover" style={getCarImageStyle(car)} />
-                      ) : (
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <ImageIcon className="h-16 w-16 text-neutral-500 dark:text-neutral-600" strokeWidth={1.5} />
-                        </div>
-                      )}
-                    </div>
-                    <CardContent className="p-0 m-0">
-                      <div className="px-4 pb-4 bg-white dark:bg-card relative z-20">
-                        <h3 className="text-2xl font-bold text-slate-800 dark:text-foreground mt-1">{car.name}</h3>
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground">{car.maker} {car.model_code} {car.year ? `/ ${t("common.year_format", { year: car.year })}` : ""}</p>
-                      </div>
-                      <div className="grid grid-cols-2 mx-4 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0 divide-x [&>*:nth-child(even)]:border-e-0 divide-slate-200 dark:divide-border border-t border-b border-slate-200 dark:border-border">
-                        <div className="p-4">
-                          <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground mb-1">{t("common.odometer")}</p>
-                          <p className="text-lg font-bold text-slate-800 dark:text-foreground tracking-tight tabular-nums">{car.current_odo.toLocaleString()} {t("common.km_unit")}</p>
-                        </div>
-                        <div className="p-4">
-                          <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground mb-1">{t("common.total_cost")}</p>
-                          <p className="text-lg font-bold text-slate-800 dark:text-foreground tracking-tight tabular-nums">¥{
-                            getCarTotalCost(car, recordTotalByCar).toLocaleString()
-                          }</p>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-2 mx-4 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0 divide-x [&>*:nth-child(even)]:border-e-0 divide-slate-200 dark:divide-border border-b border-slate-200 dark:border-border">
-                        <div className="p-4">
-                          <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground mb-1">{t("common.distance_since_delivery")}</p>
-                          <p className="text-lg font-bold text-slate-800 dark:text-foreground tracking-tight tabular-nums">{Math.max(0, car.current_odo - (car.purchase_odo || 0)).toLocaleString()} {t("common.km_unit")}</p>
-                        </div>
-                        <div className="p-4">
-                          <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground mb-1">{t("common.ownership_period")}</p>
-                          <p className="text-lg font-bold text-slate-800 dark:text-foreground">{formatMonthsPassedLocale(car.purchase_date, locale)}</p>
-                        </div>
-                      </div>
-                      <div className="p-4 flex flex-col gap-2.5 text-xs">
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-500 dark:text-muted-foreground font-medium text-[11px]">{t("common.delivery_date")}</span>
-                          <span className="font-bold text-slate-700 dark:text-foreground text-[11px]">{formatDateLocale(car.purchase_date, locale)}</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-500 dark:text-muted-foreground font-medium text-[11px]">{t("common.car_age")}</span>
-                          <span className="font-bold text-slate-700 dark:text-foreground text-[11px]">{formatMonthsPassedLocale(car.first_registration_date, locale)}</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-500 dark:text-muted-foreground font-medium text-[11px]">{t("common.grade")}</span>
-                          <span className="font-bold text-slate-700 dark:text-foreground text-[11px]">{car.grade || "-"}</span>
-                        </div>
-                      </div>
+                  <CarCard
+                    key={car.id}
+                    car={car}
+                    totalCost={getCarTotalCost(car, recordTotalByCar)}
+                    footer={
                       <div className="flex items-center justify-center gap-4 mx-4 py-4 border-t border-slate-200 dark:border-border">
                         <button
                           onClick={() => setCarIndex(v => (v - 1 + cars.length) % cars.length)}
@@ -455,8 +378,8 @@ export default function Home() {
                           <ChevronRight size={18} className="text-slate-600 dark:text-muted-foreground" />
                         </button>
                       </div>
-                    </CardContent>
-                  </Card>
+                    }
+                  />
                 )
               })()}
             </div>

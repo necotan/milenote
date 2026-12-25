@@ -7,6 +7,7 @@ import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { useWishlists } from "@/lib/hooks/useWishlists"
+import { CarCard, CarCardSkeleton, CarDetail } from "@/components/CarCard"
 import { FilterButton } from "@/components/ui/FilterButton"
 import { FilterChipGroup } from "@/components/ui/FilterChips"
 import { useChipTapHandlers } from "@/lib/hooks/useChipTapHandlers"
@@ -29,9 +30,9 @@ import { IconButton } from "@/components/ui/IconButton"
 import { ModalCard } from "@/components/ui/ModalCard"
 import { ExpandableNote } from "@/components/ui/ExpandableNote"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter, DialogActionButton } from "@/components/ui/dialog"
-import { CarFront, X, ListTodo, ExternalLink, Camera, Pencil, Trash2, Move, Image as ImageIcon, IdCard, Gauge, CalendarDays, Wallet } from "lucide-react"
+import { CarFront, X, ListTodo, ExternalLink, Camera, Pencil, Trash2, Move, IdCard, Gauge, CalendarDays, Wallet } from "lucide-react"
 import { toast } from "sonner"
-import { useTranslation, formatDateLocale, formatMonthsPassedLocale } from "@/lib/i18n"
+import { useTranslation } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
 import {
   getCarImageStyle,
@@ -95,7 +96,7 @@ export default function GaragePage() {
   const dragState = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null)
 
   const supabase = createClient()
-  const { t, locale } = useTranslation()
+  const { t } = useTranslation()
 
   const { user, isLoading: userLoading } = useSupabaseUser()
   const userId = user?.id ?? null
@@ -635,37 +636,9 @@ export default function GaragePage() {
         {loading && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {[...Array(2)].map((_, i) => (
-              <div key={i} className="bg-white dark:bg-card rounded-xl overflow-hidden">
-                <Skeleton className="aspect-[11/6] rounded-none" />
-                {/* 画像とテキストの間の余白（実要素は mt-1 だが、隣接する要素同士が接すると余白が無く見えるため広めにとる） */}
-                <div className="px-4 pt-3 pb-4 space-y-2">
-                  <SkeletonText size="2xl" className="w-36 rounded-lg" />
-                  <SkeletonText size="11px" className="w-48" />
-                </div>
-                <div className="grid grid-cols-2 mx-4 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0 divide-x [&>*:nth-child(even)]:border-e-0 divide-slate-200 dark:divide-border border-t border-b border-slate-200 dark:border-border">
-                  {[...Array(2)].map((_, j) => (
-                    <div key={j} className="p-4 space-y-2">
-                      <SkeletonText size="11px" className="w-16" />
-                      <SkeletonText size="lg" className="w-20" />
-                    </div>
-                  ))}
-                </div>
-                <div className="grid grid-cols-2 mx-4 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0 divide-x [&>*:nth-child(even)]:border-e-0 divide-slate-200 dark:divide-border border-b border-slate-200 dark:border-border">
-                  {[...Array(2)].map((_, j) => (
-                    <div key={j} className="p-4 space-y-2">
-                      <SkeletonText size="11px" className="w-16" />
-                      <SkeletonText size="lg" className="w-20" />
-                    </div>
-                  ))}
-                </div>
-                {/* 実カードと同じ text-xs を付け、内側の 9px/10px が継承する行間まで一致させる */}
-                <div className="p-4 flex flex-col gap-2.5 text-xs">
-                  {[...Array(3)].map((_, j) => (
-                    <div key={j} className="flex justify-between items-center">
-                      <SkeletonText size="11px" className="w-16" />
-                      <SkeletonText size="11px" className="w-20" />
-                    </div>
-                  ))}
+              <CarCardSkeleton
+                key={i}
+                extraDetail={
                   <div className="flex justify-between items-center">
                     <SkeletonText size="11px" className="w-16" />
                     <div className="flex items-center gap-2">
@@ -673,8 +646,8 @@ export default function GaragePage() {
                       <Skeleton className="size-8 rounded-full" />
                     </div>
                   </div>
-                </div>
-              </div>
+                }
+              />
             ))}
           </div>
         )}
@@ -786,106 +759,56 @@ export default function GaragePage() {
           {!loading && !isAddingCar && !editCarId && cars.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {cars.map((car) => (
-                <Card key={car.id} className="border-none overflow-hidden bg-white dark:bg-card p-0 relative group">
-                  <div className="absolute top-3 right-3 flex items-center gap-2 z-20">
-                    {car.image_url && (
-                      <button
-                        type="button"
-                        onClick={() => handleStartAdjustImage(car)}
-                        className="bg-black/40 hover:bg-black/70 text-white p-2 rounded-full cursor-pointer transition-all backdrop-blur-sm opacity-80 hover:opacity-100 shadow-lg"
-                        title={t("garage.adjust_image")}
-                      >
-                        <Move size={16} />
-                      </button>
-                    )}
-                    <Label className="bg-black/40 hover:bg-black/70 text-white p-2 rounded-full cursor-pointer transition-all backdrop-blur-sm opacity-80 hover:opacity-100 shadow-lg">
-                      <Camera size={16} />
-                      {/* Input は外側に w-full の枠を持ち、非表示でも幅を取ってアイコンが潰れるため素の input を使う */}
-                      <input
-                        type="file"
-                        accept="image/jpeg, image/png, image/webp"
-                        className="hidden"
-                        onChange={(e) => handleImageUpload(car.id, e)}
-                      />
-                    </Label>
-                  </div>
-
-                  <div className="relative aspect-[11/6] bg-neutral-300 dark:bg-neutral-800 w-full m-0 border-b border-slate-200 dark:border-border overflow-hidden">
-                    {car.image_url ? (
-                      // Storage の公開URLを直接表示し、getCarImageStyle の位置・ズームを img に当てるため next/image は使わない
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={car.image_url} alt={car.name} className="absolute inset-0 w-full h-full object-cover" style={getCarImageStyle(car)} />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <ImageIcon className="h-16 w-16 text-neutral-500 dark:text-neutral-600" strokeWidth={1.5} />
-                      </div>
-                    )}
-                  </div>
-
-                  <CardContent className="p-0 m-0">
-                    <div className="px-4 pb-4 bg-white dark:bg-card relative z-20">
-                      <h3 className="text-2xl font-bold text-slate-800 dark:text-foreground mt-1">{car.name}</h3>
-                      <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground">{car.maker} {car.model_code} {car.year ? `/ ${t("common.year_format", { year: car.year })}` : ""}</p>
-                    </div>
-                    <div className="grid grid-cols-2 mx-4 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0 divide-x [&>*:nth-child(even)]:border-e-0 divide-slate-200 dark:divide-border border-t border-b border-slate-200 dark:border-border">
-                      <div className="p-4">
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground mb-1">{t("common.odometer")}</p>
-                        <p className="text-lg font-bold text-slate-800 dark:text-foreground tracking-tight tabular-nums">{car.current_odo.toLocaleString()} {t("common.km_unit")}</p>
-                      </div>
-                      <div className="p-4">
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground mb-1">{t("common.total_cost")}</p>
-                        <p className="text-lg font-bold text-slate-800 dark:text-foreground tracking-tight tabular-nums">¥{
-                          getCarTotalCost(car, recordTotalByCar).toLocaleString()
-                        }</p>
+                <CarCard
+                  key={car.id}
+                  car={car}
+                  totalCost={getCarTotalCost(car, recordTotalByCar)}
+                  gradeAlign="start"
+                  imageActions={
+                    <>
+                      {car.image_url && (
+                        <button
+                          type="button"
+                          onClick={() => handleStartAdjustImage(car)}
+                          className="bg-black/40 hover:bg-black/70 text-white p-2 rounded-full cursor-pointer transition-all backdrop-blur-sm opacity-80 hover:opacity-100 shadow-lg"
+                          title={t("garage.adjust_image")}
+                        >
+                          <Move size={16} />
+                        </button>
+                      )}
+                      <Label className="bg-black/40 hover:bg-black/70 text-white p-2 rounded-full cursor-pointer transition-all backdrop-blur-sm opacity-80 hover:opacity-100 shadow-lg">
+                        <Camera size={16} />
+                        {/* Input は外側に w-full の枠を持ち、非表示でも幅を取ってアイコンが潰れるため素の input を使う */}
+                        <input
+                          type="file"
+                          accept="image/jpeg, image/png, image/webp"
+                          className="hidden"
+                          onChange={(e) => handleImageUpload(car.id, e)}
+                        />
+                      </Label>
+                    </>
+                  }
+                  extraDetail={
+                    <div className="flex justify-between items-center">
+                      <CarDetail label={t("garage.status")} value={t(`garage.car_status_${car.status}`)} align="start" />
+                      <div className="flex items-center gap-2">
+                        <IconButton
+                          onClick={() => handleStartEditCar(car)}
+                          title={t("common.edit")}
+                        >
+                          <Pencil size={15} />
+                        </IconButton>
+                        <IconButton
+                          onClick={() => { openDeleteCarDialog(car) }}
+                          tone="destructive"
+                          title={t("common.delete")}
+                        >
+                          <Trash2 size={15} />
+                        </IconButton>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 mx-4 [&>*:first-child]:pl-0 [&>*:last-child]:pr-0 divide-x [&>*:nth-child(even)]:border-e-0 divide-slate-200 dark:divide-border border-b border-slate-200 dark:border-border">
-                      <div className="p-4">
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground mb-1">{t("common.distance_since_delivery")}</p>
-                        <p className="text-lg font-bold text-slate-800 dark:text-foreground tracking-tight tabular-nums">{Math.max(0, car.current_odo - (car.purchase_odo || 0)).toLocaleString()} {t("common.km_unit")}</p>
-                      </div>
-                      <div className="p-4">
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground mb-1">{t("common.ownership_period")}</p>
-                        <p className="text-lg font-bold text-slate-800 dark:text-foreground">{formatMonthsPassedLocale(car.purchase_date, locale)}</p>
-                      </div>
-                    </div>
-                    <div className="p-4 flex flex-col gap-2.5 text-xs">
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500 dark:text-muted-foreground font-medium text-[11px]">{t("common.delivery_date")}</span>
-                        <span className="font-bold text-slate-700 dark:text-foreground text-[11px]">{formatDateLocale(car.purchase_date, locale)}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-500 dark:text-muted-foreground font-medium text-[11px]">{t("common.car_age")}</span>
-                        <span className="font-bold text-slate-700 dark:text-foreground text-[11px]">{formatMonthsPassedLocale(car.first_registration_date, locale)}</span>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <span className="text-slate-500 dark:text-muted-foreground font-medium text-[11px]">{t("common.grade")}</span>
-                        <span className="font-bold text-slate-700 dark:text-foreground text-[11px]">{car.grade || "-"}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-4">
-                          <span className="text-slate-500 dark:text-muted-foreground font-medium text-[11px]">{t("garage.status")}</span>
-                          <span className="font-bold text-slate-700 dark:text-foreground text-[11px]">{t(`garage.car_status_${car.status}`)}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <IconButton
-                            onClick={() => handleStartEditCar(car)}
-                            title={t("common.edit")}
-                          >
-                            <Pencil size={15} />
-                          </IconButton>
-                          <IconButton
-                            onClick={() => { openDeleteCarDialog(car) }}
-                            tone="destructive"
-                            title={t("common.delete")}
-                          >
-                            <Trash2 size={15} />
-                          </IconButton>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                  }
+                />
               ))}
             </div>
           )}
