@@ -49,8 +49,11 @@ const MAINT_STYLE_CONFIG: Record<string, { icon: LucideIcon; color: string }> = 
 export const DEFAULT_MAINT_SETTINGS: MaintSettings = {
   "oil_change": { km: 5000, months: 6 },
   "oil_filter_change": { km: 10000, months: 12 },
+  "transmission_oil_change": { km: 40000, months: 24 },
   "tire_rotation": { km: 5000, months: 6 },
   "battery_change": { km: 30000, months: 24 },
+  "brake_pad_change": { km: 50000, months: 48 },
+  "coolant_change": { km: 40000, months: 24 },
   "inspection_12m": { km: 0, months: 12, months_only: true },
   "inspection_24m": { km: 0, months: 24, months_only: true },
   "periodic_inspection": { km: 0, months: 6, months_only: true },
