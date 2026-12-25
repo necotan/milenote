@@ -19,7 +19,7 @@ Rules for identifier values saved in the database (categories, sub-categories, f
   | Wishlist genres | `WISHLIST_GENRES` in `lib/wishlistGenres.ts` |
 
   Most lists are also enforced by CHECK constraints; see the table in `docs/data-model.md`.
-- Lookups keyed by slug must not fail silently. For example, `CO2_COEFFICIENT` in `app/stats/page.tsx` falls back to a default coefficient for an unknown fuel type, so a misspelled slug skews CO₂ figures without an error. Compare against the slug constants, not string literals typed by hand.
+- Lookups keyed by slug must not fail silently. For example, `CO2_COEFFICIENT` in `lib/fuelStats.ts` falls back to a default coefficient for an unknown fuel type, so a misspelled slug skews CO₂ figures without an error. Compare against the slug constants, not string literals typed by hand.
 
 ## Adding a value
 
