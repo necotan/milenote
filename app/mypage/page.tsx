@@ -25,25 +25,9 @@ import { fetchAllRows } from "@/lib/fetchAllRows"
 import type { ExportRecord } from "@/lib/csvExport"
 import Footer from "@/components/ui/Footer"
 import { MAINT_CATEGORIES } from "@/lib/subcategories"
+import { DEFAULT_MAINT_SETTINGS, type MaintSetting, type MaintSettings } from "@/lib/maintenanceAlerts"
 import { signOutAndClearUser, useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useUserProfile } from "@/lib/hooks/useUserProfile"
-
-type MaintSetting = { km: number; months: number; months_only?: boolean; enabled?: boolean }
-type MaintSettings = Record<string, MaintSetting>
-
-const DEFAULT_MAINT_SETTINGS: MaintSettings = {
-  "oil_change": { km: 5000, months: 6 },
-  "oil_filter_change": { km: 10000, months: 12 },
-  "transmission_oil_change": { km: 40000, months: 24 },
-  "tire_rotation": { km: 5000, months: 6 },
-  "battery_change": { km: 30000, months: 24 },
-  "brake_pad_change": { km: 50000, months: 48 },
-  "coolant_change": { km: 40000, months: 24 },
-  "inspection_12m": { km: 0, months: 12, months_only: true },
-  "inspection_24m": { km: 0, months: 24, months_only: true },
-  "periodic_inspection": { km: 0, months: 6, months_only: true },
-  "vehicle_inspection": { km: 0, months: 0, months_only: true },
-}
 
 const MAINT_ITEM_ICON: Record<string, LucideIcon> = {
   oil_change: Droplet,
