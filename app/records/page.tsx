@@ -104,7 +104,6 @@ const RecordSkeleton = () => (
 
 type RecordFormProps = {
   onSubmit: (e: React.FormEvent) => void
-  submitLabel: string
   isSubmitting: boolean
   resetForm: () => void
   editRecordId: string | null
@@ -144,7 +143,6 @@ type RecordFormProps = {
 
 const RecordForm = ({
   onSubmit,
-  submitLabel,
   isSubmitting,
   resetForm,
   editRecordId,
@@ -382,7 +380,7 @@ const RecordForm = ({
 
         <div className="pt-2 flex justify-center">
           <Button type="submit" className="px-12 font-bold" disabled={isSubmitting}>
-            {isSubmitting ? t("common.saving") : submitLabel}
+            {isSubmitting ? t("common.saving") : editRecordId ? t("common.update") : t("records.save_record")}
           </Button>
         </div>
       </form>
@@ -613,6 +611,27 @@ function RecordsPageInner() {
     return estimateOdoAtDate({ car: targetCar, records: allRecords, odoLogs, date, today: toISODate(new Date()), excludeRecordId: editRecordId })
   }, [carsById, carId, allRecords, odoLogs, date, editRecordId])
 
+  const buildRecordFields = () => {
+    const isVehicleInspection = category === "inspection" && subCategory === "vehicle_inspection"
+    return {
+      car_id: carId,
+      category,
+      sub_category: subCategory || null,
+      amount: parseInt(amount),
+      odo_at_record: odoAtRecord ? parseInt(odoAtRecord) : (estimatedOdo ?? 0),
+      fuel_amount: category === "fuel" ? parseFloat(fuelAmount) : null,
+      fuel_unit_price: category === "fuel" ? parseOptionalNumber(fuelUnitPrice) : null,
+      fill_type: category === "fuel" ? fillType : null,
+      date,
+      memo: memo || null,
+      entry_ic: category === "highway" ? (entryIc || null) : null,
+      exit_ic: category === "highway" ? (exitIc || null) : null,
+      interval_months: (category === "inspection" && subCategory === "periodic_inspection" && intervalMonths) ? parseInt(intervalMonths) : null,
+      includes_compulsory_insurance: isVehicleInspection && includesCompulsoryInsurance,
+      inspection_expiry_date: (isVehicleInspection && inspectionExpiryDate) ? inspectionExpiryDate : null,
+    }
+  }
+
   const handleAddRecord = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!carId) return alert(t("records.select_car_alert"))
@@ -622,27 +641,7 @@ function RecordsPageInner() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
-      const fallbackOdo = estimatedOdo ?? 0
-      const isVehicleInspection = category === "inspection" && subCategory === "vehicle_inspection"
-
-      const { error: recordError } = await supabase.from("records").insert({
-        user_id: user.id,
-        car_id: carId,
-        category,
-        sub_category: subCategory || null,
-        amount: parseInt(amount),
-        odo_at_record: odoAtRecord ? parseInt(odoAtRecord) : fallbackOdo,
-        fuel_amount: category === "fuel" ? parseFloat(fuelAmount) : null,
-        fuel_unit_price: category === "fuel" ? parseOptionalNumber(fuelUnitPrice) : null,
-        fill_type: category === "fuel" ? fillType : null,
-        date,
-        memo: memo || null,
-        entry_ic: category === "highway" ? (entryIc || null) : null,
-        exit_ic: category === "highway" ? (exitIc || null) : null,
-        interval_months: (category === "inspection" && subCategory === "periodic_inspection" && intervalMonths) ? parseInt(intervalMonths) : null,
-        includes_compulsory_insurance: isVehicleInspection && includesCompulsoryInsurance,
-        inspection_expiry_date: (isVehicleInspection && inspectionExpiryDate) ? inspectionExpiryDate : null,
-      })
+      const { error: recordError } = await supabase.from("records").insert({ user_id: user.id, ...buildRecordFields() })
 
       if (recordError) return toast.error(t("common.error_occurred") + ": " + recordError.message)
 
@@ -697,26 +696,7 @@ function RecordsPageInner() {
 
     setIsSubmitting(true)
     try {
-      const fallbackOdo = estimatedOdo ?? 0
-      const isVehicleInspection = category === "inspection" && subCategory === "vehicle_inspection"
-
-      const { error } = await supabase.from("records").update({
-        car_id: carId,
-        category,
-        sub_category: subCategory || null,
-        amount: parseInt(amount),
-        odo_at_record: odoAtRecord ? parseInt(odoAtRecord) : fallbackOdo,
-        fuel_amount: category === "fuel" ? parseFloat(fuelAmount) : null,
-        fuel_unit_price: category === "fuel" ? parseOptionalNumber(fuelUnitPrice) : null,
-        fill_type: category === "fuel" ? fillType : null,
-        date,
-        memo: memo || null,
-        entry_ic: category === "highway" ? (entryIc || null) : null,
-        exit_ic: category === "highway" ? (exitIc || null) : null,
-        interval_months: (category === "inspection" && subCategory === "periodic_inspection" && intervalMonths) ? parseInt(intervalMonths) : null,
-        includes_compulsory_insurance: isVehicleInspection && includesCompulsoryInsurance,
-        inspection_expiry_date: (isVehicleInspection && inspectionExpiryDate) ? inspectionExpiryDate : null,
-      }).eq("id", editRecordId)
+      const { error } = await supabase.from("records").update(buildRecordFields()).eq("id", editRecordId)
 
       if (error) {
         toast.error(t("common.error_occurred") + ": " + error.message)
@@ -848,35 +828,8 @@ function RecordsPageInner() {
               />
             </ModalCard>
 
-      {isAdding && <RecordForm
-          onSubmit={handleAddRecord} 
-          submitLabel={t("records.save_record")}
-          isSubmitting={isSubmitting}
-          includesCompulsoryInsurance={includesCompulsoryInsurance} setIncludesCompulsoryInsurance={setIncludesCompulsoryInsurance}
-          inspectionExpiryDate={inspectionExpiryDate} setInspectionExpiryDate={setInspectionExpiryDate}
-          resetForm={resetForm}
-          editRecordId={editRecordId}
-          carId={carId} setCarId={setCarId}
-          cars={cars}
-          category={category} setCategory={handleCategoryChange}
-          subCategory={subCategory} setSubCategory={setSubCategory}
-          amount={amount} setAmount={setAmount}
-          date={date} setDate={setDate}
-          odoAtRecord={odoAtRecord} setOdoAtRecord={setOdoAtRecord}
-          odoPlaceholder={estimatedOdo != null ? estimatedOdo.toLocaleString() : "52,500"}
-          fuelAmount={fuelAmount}
-          fuelUnitPrice={fuelUnitPrice}
-          fillType={fillType} setFillType={setFillType}
-          memo={memo} setMemo={setMemo}
-          onFuelFieldChange={handleFuelFieldChange}
-          onReceiptScanned={handleReceiptScanned}
-          entryIc={entryIc} setEntryIc={setEntryIc}
-          exitIc={exitIc} setExitIc={setExitIc}
-          intervalMonths={intervalMonths} setIntervalMonths={setIntervalMonths}
-      />}
-      {editRecordId && <RecordForm 
-          onSubmit={handleUpdateRecord} 
-          submitLabel={t("common.update")}
+      {(isAdding || editRecordId) && <RecordForm
+          onSubmit={editRecordId ? handleUpdateRecord : handleAddRecord}
           isSubmitting={isSubmitting}
           includesCompulsoryInsurance={includesCompulsoryInsurance} setIncludesCompulsoryInsurance={setIncludesCompulsoryInsurance}
           inspectionExpiryDate={inspectionExpiryDate} setInspectionExpiryDate={setInspectionExpiryDate}
