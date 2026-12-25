@@ -7,6 +7,8 @@ import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { useWishlists } from "@/lib/hooks/useWishlists"
+import { FilterButton } from "@/components/ui/FilterButton"
+import { FilterChipGroup } from "@/components/ui/FilterChips"
 import { useChipTapHandlers } from "@/lib/hooks/useChipTapHandlers"
 import { scrollToPageTop } from "@/utils/pageScroll"
 import { Button } from "@/components/ui/button"
@@ -27,7 +29,7 @@ import { IconButton } from "@/components/ui/IconButton"
 import { ModalCard } from "@/components/ui/ModalCard"
 import { ExpandableNote } from "@/components/ui/ExpandableNote"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter, DialogActionButton } from "@/components/ui/dialog"
-import { CarFront, X, ListTodo, ExternalLink, Camera, Pencil, Trash2, Move, SlidersHorizontal, Image as ImageIcon, IdCard, Gauge, CalendarDays, Wallet } from "lucide-react"
+import { CarFront, X, ListTodo, ExternalLink, Camera, Pencil, Trash2, Move, Image as ImageIcon, IdCard, Gauge, CalendarDays, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { useTranslation, formatDateLocale, formatMonthsPassedLocale } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
@@ -583,14 +585,6 @@ export default function GaragePage() {
     }
   }
 
-  const toggleWishFilter = (key: WishStatus) => {
-    setWishFilters((prev) => prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key])
-  }
-
-  const toggleWishGenreFilter = (key: WishlistGenreSlug) => {
-    setWishGenreFilters((prev) => prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key])
-  }
-
   const chipTapHandlers = useChipTapHandlers()
 
   const filteredWishlists = wishlists.filter((w) =>
@@ -1006,19 +1000,7 @@ export default function GaragePage() {
         <TabsContent value="wishlist" className="space-y-4">
           <div className="flex items-center justify-end gap-4">
             {!loading && !isAddingWish && !editWishId && wishlists.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setIsFilterOpen(true)}
-                title={t("garage.wish_filter_title")}
-                className="relative size-8 flex items-center justify-center rounded-full bg-white text-slate-600 hover:text-slate-800 dark:bg-card dark:text-muted-foreground dark:hover:text-foreground transition-all active:scale-90"
-              >
-                <SlidersHorizontal size={15} />
-                {activeFilterCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[9px] font-bold tabular-nums">
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
+              <FilterButton title={t("garage.wish_filter_title")} activeCount={activeFilterCount} onClick={() => setIsFilterOpen(true)} />
             )}
             {!loading && !isAddingWish && !editWishId && cars.length > 0 && (
               <Button onClick={() => setIsAddingWish(true)} size="sm" className="px-6 font-bold shrink-0">
@@ -1032,83 +1014,32 @@ export default function GaragePage() {
             onClose={() => setIsFilterOpen(false)}
             title={t("garage.wish_filter_title")}
           >
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("garage.status")}</p>
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  {...chipTapHandlers(() => setWishFilters([]))}
-                  aria-pressed={wishFilters.length === 0}
-                  className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                    wishFilters.length === 0
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-                  }`}
-                >
-                  {t("garage.wish_filter_all")}
-                  <span className="ml-1.5 tabular-nums opacity-60">{wishlists.length}</span>
-                </button>
-                {WISH_STATUS_KEYS.map((key) => {
-                  const active = wishFilters.includes(key)
-                  const count = wishlists.filter((w) => w.status === key).length
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      {...chipTapHandlers(() => toggleWishFilter(key))}
-                      aria-pressed={active}
-                      className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                        active
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-                      }`}
-                    >
-                      {t(`wishlist_statuses.${key}`)}
-                      <span className="ml-1.5 tabular-nums opacity-60">{count}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("garage.genre")}</p>
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  {...chipTapHandlers(() => setWishGenreFilters([]))}
-                  aria-pressed={wishGenreFilters.length === 0}
-                  className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                    wishGenreFilters.length === 0
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-                  }`}
-                >
-                  {t("garage.wish_filter_all")}
-                  <span className="ml-1.5 tabular-nums opacity-60">{wishlists.length}</span>
-                </button>
-                {WISHLIST_GENRES.map((key) => {
-                  const active = wishGenreFilters.includes(key)
-                  const count = wishlists.filter((w) => w.genre === key).length
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      {...chipTapHandlers(() => toggleWishGenreFilter(key))}
-                      aria-pressed={active}
-                      className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                        active
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-                      }`}
-                    >
-                      {t(`wishlist_genres.${key}`)}
-                      <span className="ml-1.5 tabular-nums opacity-60">{count}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+            <FilterChipGroup
+              label={t("garage.status")}
+              allLabel={t("garage.wish_filter_all")}
+              totalCount={wishlists.length}
+              options={WISH_STATUS_KEYS.map((key) => ({
+                value: key,
+                label: t(`wishlist_statuses.${key}`),
+                count: wishlists.filter((w) => w.status === key).length,
+              }))}
+              selected={wishFilters}
+              onChange={setWishFilters}
+              chipTapHandlers={chipTapHandlers}
+            />
+            <FilterChipGroup
+              label={t("garage.genre")}
+              allLabel={t("garage.wish_filter_all")}
+              totalCount={wishlists.length}
+              options={WISHLIST_GENRES.map((key) => ({
+                value: key,
+                label: t(`wishlist_genres.${key}`),
+                count: wishlists.filter((w) => w.genre === key).length,
+              }))}
+              selected={wishGenreFilters}
+              onChange={setWishGenreFilters}
+              chipTapHandlers={chipTapHandlers}
+            />
           </ModalCard>
 
           {!loading && cars.length === 0 && (

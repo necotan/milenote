@@ -19,6 +19,7 @@ import { usePageLoadingGate } from "@/lib/loadingGate"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
 import { useOdoLogs } from "@/lib/hooks/useOdoLogs"
+import { FilterChip } from "@/components/ui/FilterChips"
 import { useChipTapHandlers } from "@/lib/hooks/useChipTapHandlers"
 import { updateOdoLog, deleteOdoLog, type OdoSaveResult } from "@/lib/carOdo"
 import { scrollToPageTop } from "@/utils/pageScroll"
@@ -166,24 +167,16 @@ function OdoHistoryPageInner() {
         <>
           {cars.length > 1 && (
             <div className="flex flex-wrap gap-2.5">
-              {cars.map((c) => {
-                const active = c.id === carId
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    {...chipTapHandlers(() => setSelectedCarId(c.id))}
-                    aria-pressed={active}
-                    className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                      active
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-                    }`}
-                  >
-                    {c.name}
-                  </button>
-                )
-              })}
+              {cars.map((c) => (
+                <FilterChip
+                  key={c.id}
+                  active={c.id === carId}
+                  onSelect={() => setSelectedCarId(c.id)}
+                  chipTapHandlers={chipTapHandlers}
+                >
+                  {c.name}
+                </FilterChip>
+              ))}
             </div>
           )}
 
