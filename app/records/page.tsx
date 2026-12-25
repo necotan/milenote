@@ -604,9 +604,11 @@ function RecordsPageInner() {
     setCarId(firstCarId)
   }
 
-  const syncCarOdo = async (targetCarId: string) => {
-    const targetCar = carsById.get(targetCarId)
-    if (targetCar) await recalcCarOdo(targetCar)
+  const syncCarOdo = async (...targetCarIds: string[]) => {
+    await Promise.all([...new Set(targetCarIds)].map(async (id) => {
+      const targetCar = carsById.get(id)
+      if (targetCar) await recalcCarOdo(targetCar)
+    }))
     await mutateCars()
   }
 
@@ -697,6 +699,8 @@ function RecordsPageInner() {
     e.preventDefault()
     if (!editRecordId) return
 
+    const prevCarId = records.find(r => r.id === editRecordId)?.car_id ?? carId
+
     setIsSubmitting(true)
     try {
       const fallbackOdo = estimatedOdo ?? 0
@@ -723,7 +727,8 @@ function RecordsPageInner() {
       if (error) {
         toast.error(t("common.error_occurred") + ": " + error.message)
       } else {
-        await syncCarOdo(carId)
+        // 車を変更した場合、移した記録のODOが元の車の current_odo に残らないよう両方を再計算する
+        await syncCarOdo(prevCarId, carId)
         await mutateRecords()
         toast.success(t("records.updated"))
         resetForm()
