@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { ListGroup, SwitchRow } from "@/components/ui/ListGroup"
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton"
 import { ModalCard } from "@/components/ui/ModalCard"
-import { CarFront, ChevronLeft, SlidersHorizontal, Settings2, EyeOff, LayoutList, FileX } from "lucide-react"
+import { CarFront, ChevronLeft, Settings2, EyeOff, LayoutList, FileX } from "lucide-react"
 import Link from "next/link"
 import { useTranslation } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
@@ -17,6 +17,8 @@ import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useUserProfile } from "@/lib/hooks/useUserProfile"
 import { useCars } from "@/lib/hooks/useCars"
 import { useRecords } from "@/lib/hooks/useRecords"
+import { FilterButton } from "@/components/ui/FilterButton"
+import { FilterChipGroup } from "@/components/ui/FilterChips"
 import { useChipTapHandlers } from "@/lib/hooks/useChipTapHandlers"
 
 const SHOW_DISABLED_STORAGE_KEY = "milenote_maintenance_show_disabled"
@@ -140,14 +142,6 @@ export default function MaintenancePage() {
   // カード列の右端にボタンをそろえるため、グリッドの実際の表示幅と同じ幅に制限
   const gridContentWidth = gridColumns > 1 ? gridColumns * CARD_WIDTH + (gridColumns - 1) * CARD_GAP : undefined
 
-  const toggleCategoryFilter = (key: string) => {
-    setCategoryFilters((prev) => prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key])
-  }
-
-  const toggleCarFilter = (key: string) => {
-    setCarFilters((prev) => prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key])
-  }
-
   const chipTapHandlers = useChipTapHandlers()
 
   const maintNameToCategory: Record<string, string> = {}
@@ -228,19 +222,7 @@ export default function MaintenancePage() {
         </Link>
         {alerts.length > 0 && (
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsFilterOpen(true)}
-              title={t("records.filter_title")}
-              className="relative size-8 flex items-center justify-center rounded-full bg-white text-slate-600 hover:text-slate-800 dark:bg-card dark:text-muted-foreground dark:hover:text-foreground transition-all active:scale-90"
-            >
-              <SlidersHorizontal size={15} />
-              {activeFilterCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[9px] font-bold tabular-nums">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
+            <FilterButton title={t("records.filter_title")} activeCount={activeFilterCount} onClick={() => setIsFilterOpen(true)} />
             <button
               type="button"
               onClick={() => setIsDisplaySettingsOpen(true)}
@@ -291,85 +273,33 @@ export default function MaintenancePage() {
         onClose={() => setIsFilterOpen(false)}
         title={t("records.filter_title")}
       >
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("records.category")}</p>
-          <div className="flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              {...chipTapHandlers(() => setCategoryFilters([]))}
-              aria-pressed={categoryFilters.length === 0}
-              className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                categoryFilters.length === 0
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-              }`}
-            >
-              {t("records.filter_all")}
-              <span className="ml-1.5 tabular-nums opacity-60">{visibleAlerts.length}</span>
-            </button>
-            {MAINT_CATEGORIES.map((category) => {
-              const active = categoryFilters.includes(category.key)
-              const count = visibleAlerts.filter((a) => maintNameToCategory[a.maintName] === category.key).length
-              if (count === 0) return null
-              return (
-                <button
-                  key={category.key}
-                  type="button"
-                  {...chipTapHandlers(() => toggleCategoryFilter(category.key))}
-                  aria-pressed={active}
-                  className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                    active
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-                  }`}
-                >
-                  {t(`mypage.maint_category_${category.key}`)}
-                  <span className="ml-1.5 tabular-nums opacity-60">{count}</span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
+        <FilterChipGroup
+          label={t("records.category")}
+          allLabel={t("records.filter_all")}
+          totalCount={visibleAlerts.length}
+          options={MAINT_CATEGORIES.map((category) => ({
+            value: category.key,
+            label: t(`mypage.maint_category_${category.key}`),
+            count: visibleAlerts.filter((a) => maintNameToCategory[a.maintName] === category.key).length,
+          })).filter((option) => option.count > 0)}
+          selected={categoryFilters}
+          onChange={setCategoryFilters}
+          chipTapHandlers={chipTapHandlers}
+        />
         {cars.length > 1 && (
-          <div className="space-y-2">
-            <p className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("records.filter_car")}</p>
-            <div className="flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                {...chipTapHandlers(() => setCarFilters([]))}
-                aria-pressed={carFilters.length === 0}
-                className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                  carFilters.length === 0
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-                }`}
-              >
-                {t("records.filter_all")}
-                <span className="ml-1.5 tabular-nums opacity-60">{visibleAlerts.length}</span>
-              </button>
-              {cars.map((car) => {
-                const active = carFilters.includes(car.id)
-                const count = visibleAlerts.filter((a) => a.carId === car.id).length
-                return (
-                  <button
-                    key={car.id}
-                    type="button"
-                    {...chipTapHandlers(() => toggleCarFilter(car.id))}
-                    aria-pressed={active}
-                    className={`text-xs font-bold px-3.5 py-2 rounded-full border transition-colors touch-manipulation ${
-                      active
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-white text-slate-600 border-slate-200 hover:text-slate-700 hover:border-slate-300 dark:bg-card dark:text-muted-foreground dark:border-border dark:hover:text-foreground"
-                    }`}
-                  >
-                    {car.name}
-                    <span className="ml-1.5 tabular-nums opacity-60">{count}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <FilterChipGroup
+            label={t("records.filter_car")}
+            allLabel={t("records.filter_all")}
+            totalCount={visibleAlerts.length}
+            options={cars.map((car) => ({
+              value: car.id,
+              label: car.name,
+              count: visibleAlerts.filter((a) => a.carId === car.id).length,
+            }))}
+            selected={carFilters}
+            onChange={setCarFilters}
+            chipTapHandlers={chipTapHandlers}
+          />
         )}
       </ModalCard>
 
