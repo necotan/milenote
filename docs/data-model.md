@@ -27,7 +27,7 @@ Constraints are the last line of validation. Keep them in sync with the UI.
   | Column | Constraint | Code that must match |
   |---|---|---|
   | `cars.status` | `cars_status_check` | `CarStatus` in `lib/types.ts` |
-  | `records.category`, `recurring_costs.category` | `*_category_check` | `CATEGORIES` in `app/records/page.tsx` |
+  | `records.category`, `recurring_costs.category` | `*_category_check` | `CATEGORIES` in `lib/recordCategories.ts` |
   | `records.sub_category`, `recurring_costs.sub_category` | `is_valid_sub_category(category, sub_category)` | `SUB_CATEGORIES` in `lib/subcategories.ts` |
   | `records.fill_type` | `records_fill_type_check` | `FILL_TYPES` in `lib/fuelTypes.ts` |
   | `recurring_costs.frequency` | `recurring_costs_frequency_check` | `FREQUENCY_OPTIONS` in `components/RecurringTab.tsx` |

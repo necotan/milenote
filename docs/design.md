@@ -6,7 +6,7 @@ Visual rules for the UI. Values live in `app/globals.css`; this file explains ho
 
 - The interface is monochrome. Interactive elements (primary buttons, selected chips, switches, focus rings, navigation) use grayscale tokens: `primary` is near-black in light mode and near-white in dark mode. Do not introduce an accent color for them; a blue accent was tried and reverted.
 - Color carries meaning only:
-  - categories: `CATEGORIES` in `app/records/page.tsx` and maintenance items in `lib/maintenanceAlerts.ts` (icon color plus a pale background in light mode, `surface-2` in dark mode),
+  - categories: `CATEGORIES` in `lib/recordCategories.ts` and maintenance items in `lib/maintenanceAlerts.ts` (icon color plus a pale background in light mode, `surface-2` in dark mode),
   - status and severity: alert urgency, wishlist status badges, month-over-month change,
   - charts: category colors for breakdowns and blue (`#3b82f6`) for amount trends (`app/stats/page.tsx`),
   - destructive actions: `destructive`.

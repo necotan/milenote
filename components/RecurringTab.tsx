@@ -21,7 +21,7 @@ import { InfoAccordion } from "@/components/ui/InfoAccordion"
 import { X, Pencil, Trash2, Pause, Play, RepeatIcon, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { useTranslation } from "@/lib/i18n"
-import { CATEGORIES } from "@/app/records/page"
+import { CATEGORIES } from "@/lib/recordCategories"
 import { SUB_CATEGORIES } from "@/lib/subcategories"
 import { toISODate } from "@/lib/date/calendar"
 
