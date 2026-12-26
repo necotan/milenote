@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { createClient } from "@/utils/supabase"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
+import { filterByStatsCars, filterInputCars } from "@/lib/carStatus"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { useOdoLogs } from "@/lib/hooks/useOdoLogs"
 import { FilterButton } from "@/components/ui/FilterButton"
@@ -392,18 +393,14 @@ function RecordsPageInner() {
 
   const carsById = useMemo(() => new Map(allCars.map(c => [c.id, c])), [allCars])
 
-  const cars = useMemo(() => allCars.filter(c => c.status === "active"), [allCars])
+  const cars = useMemo(() => filterInputCars(allCars), [allCars])
 
   const records = useMemo(() => {
-    return allRecords
-      .filter(r => {
-        const car = carsById.get(r.car_id)
-        return car && (car.status === "active" || car.status === "archived")
-      })
+    return filterByStatsCars(allRecords, allCars)
       .sort((a, b) =>
         b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)
       )
-  }, [allRecords, carsById])
+  }, [allRecords, allCars])
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [deleteRecordId, setDeleteRecordId] = useState<string | null>(null)

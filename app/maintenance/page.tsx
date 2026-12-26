@@ -16,6 +16,7 @@ import { MaintAlertCard } from "@/components/MaintenanceAlertViews"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useUserProfile } from "@/lib/hooks/useUserProfile"
 import { useCars } from "@/lib/hooks/useCars"
+import { filterByStatsCars, filterInputCars } from "@/lib/carStatus"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { FilterButton } from "@/components/ui/FilterButton"
 import { FilterChipGroup } from "@/components/ui/FilterChips"
@@ -47,19 +48,14 @@ export default function MaintenancePage() {
     [profile]
   )
 
-  const carsById = useMemo(() => new Map(allCars.map(c => [c.id, c])), [allCars])
-
   const cars = useMemo(
-    () => allCars.filter(c => c.status === "active" && c.is_display_home),
+    () => filterInputCars(allCars).filter(c => c.is_display_home),
     [allCars]
   )
 
   const records = useMemo(
-    () => allRecords.filter(r => {
-      const car = carsById.get(r.car_id)
-      return car && (car.status === "active" || car.status === "archived")
-    }),
-    [allRecords, carsById]
+    () => filterByStatsCars(allRecords, allCars),
+    [allRecords, allCars]
   )
 
   // オフにした項目も一覧側の表示切り替えで出し分けられるよう、生成時点では除外しない
