@@ -1,31 +1,28 @@
 "use client"
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import type { CSSProperties, ReactElement, ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import type { ReactNode } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SegmentedToggle } from "@/components/ui/SegmentedToggle"
+import { CategoryBreakdownCard } from "@/components/CategoryBreakdownCard"
+import { renderGridLegend } from "@/components/chartLegend"
 import { FuelSummaryCard } from "@/components/FuelSummaryCard"
 import { MAX_BAR_SIZE, RoundedBarStack } from "@/components/RoundedBarStack"
 import { Skeleton, SkeletonTabs, SkeletonText } from "@/components/ui/skeleton"
-import {
-  PieChart, Pie, Cell, ResponsiveContainer, Label, Legend,
-  XAxis, YAxis, CartesianGrid, Tooltip,
-  BarChart, Bar
-} from "recharts"
-import type { Coordinate, PieLabelRenderProps, TooltipContentProps } from "recharts"
-import { Globe, Moon, PieChart as PieIcon, BarChart3, CalendarDays, ChevronDown, Info } from "lucide-react"
-import { useTheme } from "next-themes"
-import { DatePicker } from "@/components/ui/DatePicker"
+import { ResponsiveContainer, Legend, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } from "recharts"
+import type { TooltipContentProps } from "recharts"
+import { Globe, Moon, BarChart3, CalendarDays } from "lucide-react"
 import { useTranslation } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
 import { useRecords } from "@/lib/hooks/useRecords"
+import { useChartChrome } from "@/lib/hooks/useChartChrome"
+import { usePeriodFilter } from "@/lib/hooks/usePeriodFilter"
 import { getOwnershipStartYear, getYearlyRange, getYearRowState } from "@/lib/yearlyStats"
 import { getRecentMonthKeys } from "@/lib/monthlyStats"
 import { summarizeFuelRecords } from "@/lib/fuelStats"
-import { toISODate } from "@/lib/date/calendar"
 
 const CATEGORY_MAP_COLORFUL: Record<string, { color: string }> = {
   fuel: { color: "#3b82f6" },
@@ -63,14 +60,6 @@ const buildEmptyCategoryBuckets = (): Record<CategoryKey, number> => ({
   fuel: 0, maintenance: 0, inspection: 0, repair: 0, custom: 0, carwash: 0, highway: 0, tax: 0, insurance: 0, other: 0,
 })
 
-// 区切り線（strokeWidth 2）はパスの内側にも1pxずつ食い込むため、これより細いスライスは、塗りが完全に覆われて色が見えなくなる
-// ラベルのパーセントは値と合計から算出するため、最小角度を設けても表示される数値は正確なまま
-// ただしスライスの面積は本来より大きくなるため、見た目の面積に対してパーセント表示が小さく見える
-const PIE_MIN_ANGLE_DEG = 3
-
-// 円グラフの外径（ラベル位置の事前計算にも使うため定数化）
-const PIE_OUTER_RADIUS = 80
-
 // CSS の transform アニメーションは SVG 上で描画残骸を生むため、Recharts 本体の矩形ジオメトリを補間するアニメーションを使用する
 const BAR_ANIM_DURATION_MS = 600
 const BAR_ANIM_STAGGER_MS = 90
@@ -88,423 +77,6 @@ const DENSE_BAR_GAP_PERCENT = 15
 
 // スマホ幅でも年ラベルが重ならない上限
 const YEARLY_RANGE_LIMITS = { min: 3, max: 10 }
-
-const estimateLabelWidth = (text: string): number => {
-  let width = 0
-  for (const ch of text) width += ch.charCodeAt(0) > 0xff ? 10 : 5.8
-  return width
-}
-
-// ラベルは金額・パーセントの2行表示（fontSize 10、tspan dy -0.55em/1.1em）で実際の描画高さが約32pxあるため、それより余裕を持った値にする
-const PIE_LABEL_MIN_GAP = 34
-
-// ラベル引き出し線の長さ（Recharts の label.offsetRadius デフォルト値と同じ）
-const PIE_LABEL_OFFSET_RADIUS = 20
-
-type PieLabelSide = "start" | "end" | "middle"
-
-// Recharts が内部で使う角度計算（Pie.js の computePieSectors と同じ式）を再現してラベルの本来のY位置を先に求める
-// 近い位置にあるものを「クラスタ」としてまとめ、そのクラスタの元のY位置の平均を軸に均等な間隔へ配置し直す
-// cx/cy はコンテナサイズ次第で変わるが、ラベル同士のY差分は半径と角度だけで決まるため、実際のコンテナサイズを知らなくても差分（delta）だけ事前計算できる
-// labelとlabelLineは同じ index の delta を共有することで線のズレを防ぐ
-const computePieLabelYDeltas = (
-  categoryData: { value: number }[],
-  minAngleDeg: number,
-  outerRadius: number
-): Map<number, number> => {
-  const deltas = new Map<number, number>()
-  const sum = categoryData.reduce((s, d) => s + d.value, 0)
-  const notZeroCount = categoryData.filter(d => d.value !== 0).length
-  if (sum <= 0 || notZeroCount === 0) return deltas
-
-  const realTotalAngle = 360 - notZeroCount * minAngleDeg
-  const radius = outerRadius + PIE_LABEL_OFFSET_RADIUS
-
-  type Entry = { index: number; side: PieLabelSide; y: number }
-  const entries: Entry[] = []
-  let cursor = 0
-  categoryData.forEach((d, index) => {
-    const percent = d.value / sum
-    const startAngle = cursor
-    const sweep = d.value !== 0 ? minAngleDeg + percent * realTotalAngle : 0
-    const endAngle = startAngle + sweep
-    cursor = endAngle
-    if (d.value === 0) return
-
-    const midAngle = (startAngle + endAngle) / 2
-    const rad = (midAngle * Math.PI) / 180
-    const x = radius * Math.cos(rad)
-    const y = -radius * Math.sin(rad)
-    const side: PieLabelSide = x > 0.5 ? "start" : x < -0.5 ? "end" : "middle"
-    entries.push({ index, side, y })
-  })
-
-  const sides: PieLabelSide[] = ["start", "end", "middle"]
-  for (const side of sides) {
-    const group = entries.filter(e => e.side === side).sort((a, b) => a.y - b.y)
-    type Cluster = { members: Entry[]; center: number }
-    const clusters: Cluster[] = group.map(e => ({ members: [e], center: e.y }))
-    const halfSpan = (c: Cluster) => ((c.members.length - 1) / 2) * PIE_LABEL_MIN_GAP
-
-    // 広げたクラスタが隣のクラスタに食い込むことがあるため、重なりがなくなるまでマージと中心の再計算を繰り返す
-    let merged = true
-    while (merged) {
-      merged = false
-      for (let i = 0; i < clusters.length - 1; i++) {
-        const upper = clusters[i]
-        const lower = clusters[i + 1]
-        if ((lower.center - halfSpan(lower)) - (upper.center + halfSpan(upper)) >= PIE_LABEL_MIN_GAP) continue
-        const members = [...upper.members, ...lower.members]
-        clusters.splice(i, 2, { members, center: members.reduce((s, e) => s + e.y, 0) / members.length })
-        merged = true
-        break
-      }
-    }
-
-    clusters.forEach(c => {
-      if (c.members.length < 2) return
-      const top = c.center - halfSpan(c)
-      c.members.forEach((e, k) => {
-        deltas.set(e.index, top + k * PIE_LABEL_MIN_GAP - e.y)
-      })
-    })
-  }
-
-  return deltas
-}
-
-const createCustomizedLabel = (t: (key: string, params?: Record<string, string | number>) => string, locale: string, fillColor: string, pieLabelDeltas: Map<number, number>) => {
-  const PieCustomLabel = (props: PieLabelRenderProps) => {
-    const { x, y, cx, percent, value, textAnchor, index } = props;
-
-    const formatValue = (val: number) => {
-      const truncateToOneDecimal = (num: number, divisor: number) => {
-        return (Math.floor(num / (divisor / 10)) / 10).toString();
-      };
-
-      if (locale === "en") {
-        if (val >= 1000) {
-          return `¥${truncateToOneDecimal(val, 1000)}${t("stats.unit_k")}`;
-        }
-        return `¥${val.toLocaleString()}`;
-      }
-      if (val >= 10000) {
-        return `¥${truncateToOneDecimal(val, 10000)}${t("stats.unit_ten_thousand")}`;
-      }
-      return `¥${val.toLocaleString()}`;
-    };
-
-    const amountText = formatValue(value);
-    const percentText = `(${((percent ?? 0) * 100).toFixed(1)}%)`;
-
-    // ラベルがカード（SVG）の端に張り付かないよう、テキスト幅を概算して左右に最低限の余白を確保する
-    const EDGE_PAD = 8;
-    const svgWidth = Number(cx) * 2;
-    const textWidth = Math.max(estimateLabelWidth(amountText), estimateLabelWidth(percentText));
-    let clampedX = Number(x);
-    if (textAnchor === "end") {
-      clampedX = Math.max(clampedX, EDGE_PAD + textWidth);
-    } else if (textAnchor === "start") {
-      clampedX = Math.min(clampedX, svgWidth - EDGE_PAD - textWidth);
-    } else {
-      clampedX = Math.min(Math.max(clampedX, EDGE_PAD + textWidth / 2), svgWidth - EDGE_PAD - textWidth / 2);
-    }
-
-    const clampedY = Number(y) + (pieLabelDeltas.get(index) ?? 0);
-
-    return (
-      <text
-        x={clampedX}
-        y={clampedY}
-        fill={fillColor}
-        textAnchor={textAnchor as "start" | "middle" | "end"}
-        dominantBaseline="central"
-        fontSize={10}
-        fontWeight="500"
-        style={{ animation: "pieLabelFadeIn 0.75s ease-out forwards" }}
-      >
-        <tspan x={clampedX} dy="-0.55em">{amountText}</tspan>
-        <tspan x={clampedX} dy="1.1em">{percentText}</tspan>
-      </text>
-    );
-  };
-  PieCustomLabel.displayName = "PieCustomLabel";
-  return PieCustomLabel;
-};
-
-// 引き出し線はラベル文字と必ず同じ条件で描画する（どちらか一方だけが描かれると、どのラベルにも繋がらない線が残る）
-// 終点のY座標はラベル側と同じ delta を適用し、重なり回避で動いたラベルに追従させる
-// Recharts は labelLine に渡す props の型を公開していないため、使う項目だけを定義する
-type PieLabelLineProps = {
-  points?: readonly Coordinate[]
-  index: number
-}
-
-const createCustomizedLabelLine = (strokeColor: string, pieLabelDeltas: Map<number, number>) => {
-  const PieCustomLabelLine = (props: PieLabelLineProps) => {
-    const { points, index } = props;
-    if (!points || points.length < 2) {
-      return <path d="" stroke="none" fill="none" />;
-    }
-
-    const endPoint = points[1];
-    const endY = Number(endPoint.y) + (pieLabelDeltas.get(index) ?? 0);
-
-    return (
-      <path
-        className="recharts-pie-label-line"
-        d={`M${points[0].x},${points[0].y}L${endPoint.x},${endY}`}
-        stroke={strokeColor}
-        strokeWidth={1}
-        fill="none"
-      />
-    );
-  };
-  PieCustomLabelLine.displayName = "PieCustomLabelLine";
-  return PieCustomLabelLine;
-};
-
-type PeriodPreset = "3m" | "1y" | "year" | "all" | "custom"
-
-function PeriodDateRow({
-  label, value, display, onChange,
-}: {
-  label: string
-  value: string
-  display: string
-  onChange: (v: string) => void
-}) {
-  return (
-    <div className="flex items-center justify-between py-2.5">
-      <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{label}</span>
-      <DatePicker
-        variant="inline"
-        value={value}
-        onChange={onChange}
-        formatLabel={() => display}
-        aria-label={label}
-        className="text-sm font-bold text-slate-800 dark:text-foreground tabular-nums"
-      />
-    </div>
-  )
-}
-
-function PeriodFilter({
-  preset, onPresetChange,
-  start, end, onStartChange, onEndChange,
-}: {
-  preset: PeriodPreset
-  onPresetChange: (p: PeriodPreset) => void
-  start: string; end: string
-  onStartChange: (v: string) => void
-  onEndChange: (v: string) => void
-}) {
-  const { t, locale } = useTranslation()
-  const [expanded, setExpanded] = useState(false)
-
-  const formatDisplayDate = (iso: string) => {
-    if (!iso) return "—"
-    const [y, m, d] = iso.split("-").map(Number)
-    if (locale === "en") {
-      const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-      return `${names[m - 1]} ${d}, ${y}`
-    }
-    return t("common.date_full", { y, m, d })
-  }
-
-  const formatSummaryDate = (iso: string) => {
-    if (!iso) return "—"
-    const [y, m, d] = iso.split("-").map(Number)
-    return locale === "en" ? `${m}/${d}/${y}` : `${y}/${m}/${d}`
-  }
-
-  const presets: { value: PeriodPreset; label: string }[] = [
-    { value: "year", label: t("stats.period_this_year") },
-    { value: "3m", label: t("stats.period_3m") },
-    { value: "1y", label: t("stats.period_1y") },
-    { value: "all", label: t("stats.period_all") },
-  ]
-
-  const EASE_APPLE = "cubic-bezier(0.32, 0.72, 0, 1)"
-  // translate3d と will-change を併用することで、Safari で transform のみのアニメーションがカクつく問題を回避
-  const fadeItemStyle = (index: number): CSSProperties => ({
-    opacity: expanded ? 1 : 0,
-    transform: expanded ? "translate3d(0, 0, 0)" : "translate3d(0, -8px, 0)",
-    willChange: "opacity, transform",
-    transitionProperty: "opacity, transform",
-    transitionDuration: expanded ? "320ms" : "200ms",
-    transitionTimingFunction: EASE_APPLE,
-    transitionDelay: expanded ? `${60 + index * 45}ms` : `${(2 - index) * 30}ms`,
-  })
-
-  return (
-    <div className="px-4 pb-3 pt-2">
-      <div className="mb-2.5 flex">
-        <SegmentedToggle value={preset} onChange={onPresetChange} options={presets} />
-      </div>
-
-      <button
-        type="button"
-        onClick={() => setExpanded(v => !v)}
-        aria-expanded={expanded}
-        className="flex w-full items-center gap-2 rounded-lg bg-slate-100 dark:bg-muted px-3 py-2.5 text-left transition-colors hover:bg-slate-200/70 dark:hover:bg-muted/70"
-      >
-        <CalendarDays size={14} className="shrink-0 text-slate-600 dark:text-muted-foreground" />
-        <span className="text-sm font-bold text-slate-800 dark:text-foreground tabular-nums">
-          {formatSummaryDate(start)} {locale === "en" ? "–" : "〜"} {formatSummaryDate(end)}
-        </span>
-        <ChevronDown
-          size={16}
-          className="ml-auto shrink-0 text-slate-500 dark:text-muted-foreground"
-          style={{
-            transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
-            transition: `transform 380ms ${EASE_APPLE}`,
-          }}
-        />
-      </button>
-
-      <div
-        aria-hidden={!expanded}
-        className="grid"
-        style={{
-          gridTemplateRows: expanded ? "1fr" : "0fr",
-          transition: `grid-template-rows 380ms ${EASE_APPLE} ${expanded ? "0ms" : "140ms"}`,
-        }}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className={`mt-2.5 ${expanded ? "" : "pointer-events-none"}`}>
-            <div className="rounded-lg bg-slate-100 dark:bg-muted px-3 divide-y divide-slate-300 dark:divide-border">
-              <div style={fadeItemStyle(0)}>
-                <PeriodDateRow
-                  label={t("stats.start_date")}
-                  value={start}
-                  display={formatDisplayDate(start)}
-                  onChange={onStartChange}
-                />
-              </div>
-              <div style={fadeItemStyle(1)}>
-                <PeriodDateRow
-                  label={t("stats.end_date")}
-                  value={end}
-                  display={formatDisplayDate(end)}
-                  onChange={onEndChange}
-                />
-              </div>
-            </div>
-            <p
-              className="mt-2.5 flex items-center justify-end gap-1 px-1 text-[11px] text-slate-500 dark:text-muted-foreground"
-              style={fadeItemStyle(2)}
-            >
-              <Info size={12} className="shrink-0" />
-              {t("stats.period_edit_hint")}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-type ChartChrome = {
-  gridStroke: string
-  axisTick: string
-  sliceStroke: string
-  tooltipBg: string
-  tooltipBorder: string
-  tooltipText: string
-  tooltipLabel: string
-  labelLineStroke: string
-  pieLabelFill: string
-  cursorFill: string
-}
-
-type CategoryDatum = { name: string; value: number; fill: string }
-
-// Recharts の Pie は再レンダーのたびに内部レイヤーを作り直し pieRotateIn が再生されるため、無関係な state 更新の影響を受けないよう memo 化する
-const CategoryBreakdownCard = memo(function CategoryBreakdownCard({
-  categoryData, pieLabelDeltas, totalAmount, pieAnimKey, chartChrome,
-  catPreset, catDisplayStart, catDisplayEnd, onPresetChange, onStartChange, onEndChange,
-  renderGridLegend, renderRawLegendLabel,
-}: {
-  categoryData: CategoryDatum[]
-  pieLabelDeltas: Map<number, number>
-  totalAmount: number
-  pieAnimKey: number
-  chartChrome: ChartChrome
-  catPreset: PeriodPreset
-  catDisplayStart: string
-  catDisplayEnd: string
-  onPresetChange: (p: PeriodPreset) => void
-  onStartChange: (v: string) => void
-  onEndChange: (v: string) => void
-  renderGridLegend: (formatLabel: (value: string) => ReactElement) => (props: { payload?: readonly { value?: string | number; color?: string }[] }) => ReactElement
-  renderRawLegendLabel: (value: string) => ReactElement
-}) {
-  const { t, locale } = useTranslation()
-
-  return (
-    <Card className="border-none bg-white dark:bg-card">
-      <CardHeader className="p-4 pb-0">
-        <CardTitle className="text-sm font-bold pl-4 text-slate-600 dark:text-muted-foreground">
-          {t("stats.category_breakdown")}
-        </CardTitle>
-      </CardHeader>
-      <PeriodFilter
-        preset={catPreset}
-        onPresetChange={onPresetChange}
-        start={catDisplayStart} end={catDisplayEnd}
-        onStartChange={onStartChange} onEndChange={onEndChange}
-      />
-      <CardContent className="h-[21rem] p-0">
-        {categoryData.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-slate-300 dark:text-muted-foreground gap-2">
-            <PieIcon size={40} strokeWidth={1.5} />
-            <p className="text-sm font-medium">{t("stats.no_data")}</p>
-          </div>
-        ) : (
-          <>
-            <style>{`
-              @keyframes pieRotateIn {
-                from { transform: rotate(-180deg); opacity: 0; }
-                to { transform: rotate(0deg); opacity: 1; }
-              }
-              @keyframes pieLabelFadeIn {
-                0%, 40% { opacity: 0; }
-                100% { opacity: 1; }
-              }
-              .pie-anim .recharts-pie > .recharts-layer:not(.recharts-pie-labels) {
-                transform-box: fill-box;
-                transform-origin: center;
-                animation: pieRotateIn 0.75s cubic-bezier(0.33, 1, 0.68, 1) forwards;
-              }
-              .pie-anim .recharts-label-list text,
-              .pie-anim .recharts-layer.recharts-label text,
-              .pie-anim .recharts-label-list line,
-              .pie-anim .recharts-pie-label-line,
-              .pie-anim .recharts-pie-label-line path {
-                animation: pieLabelFadeIn 0.75s ease-out forwards;
-              }
-            `}</style>
-            <div key={pieAnimKey} className="pie-anim" style={{ width: "100%", height: "100%" }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={categoryData} cx="50%" cy="50%" innerRadius={60} outerRadius={PIE_OUTER_RADIUS} minAngle={PIE_MIN_ANGLE_DEG} dataKey="value" stroke={chartChrome.sliceStroke} strokeWidth={2} strokeLinejoin="round" isAnimationActive={false} label={createCustomizedLabel(t, locale, chartChrome.pieLabelFill, pieLabelDeltas)} labelLine={createCustomizedLabelLine(chartChrome.labelLineStroke, pieLabelDeltas)}>
-                    {categoryData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.fill} />)}
-                    {/* fill を省略すると Recharts 3.11 以降は既定色 #808080 をインライン style に入れ、fill-* クラスが効かなくなるため currentColor を渡して text-* で色を指定する */}
-                    <Label value={`¥${totalAmount.toLocaleString()}`} position="center" dy={-8} fill="currentColor" className="text-base font-bold text-slate-800 dark:text-foreground" />
-                    <Label value={t("stats.total")} position="center" dy={8} fill="currentColor" className="text-[11px] font-bold text-slate-500 dark:text-muted-foreground" />
-                  </Pie>
-                  <Tooltip wrapperStyle={{ zIndex: 10 }} contentStyle={{ borderRadius: '8px', border: `1px solid ${chartChrome.tooltipBorder}`, boxShadow: 'none', backgroundColor: chartChrome.tooltipBg }} itemStyle={{ color: chartChrome.tooltipText }} formatter={(value, name) => [`¥${Number(value).toLocaleString()}`, String(name)]} />
-                  <Legend verticalAlign="bottom" content={renderGridLegend(renderRawLegendLabel)} />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
-  )
-})
 
 export default function StatsPage() {
   const { user, isLoading: userLoading } = useSupabaseUser()
@@ -533,16 +105,8 @@ export default function StatsPage() {
     return fuelTypeMap
   }, [statsCars])
 
-  const [catPreset, setCatPreset] = useState<PeriodPreset>("all")
-  const [catStart, setCatStart] = useState("")
-  const [catEnd, setCatEnd] = useState("")
-
   const [monthlyRange, setMonthlyRange] = useState<MonthlyRange>("6m")
   const [isColorful, setIsColorful] = useState(false)
-
-  const [pieAnimKey, setPieAnimKey] = useState(0)
-  const hasAnimatedPie = useRef(false)
-  const isFirstCatFilter = useRef(true)
 
   const currentYear = new Date().getFullYear()
 
@@ -550,21 +114,7 @@ export default function StatsPage() {
 
   usePageLoadingGate(!loading)
 
-  // グリッド線、軸目盛り、円グラフの区切り線、ツールチップ背景などの構造部分だけをテーマに応じて出し分ける
-  const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === "dark"
-  const chartChrome = useMemo(() => ({
-    gridStroke: isDark ? "#404040" : "#f5f5f5",
-    axisTick: "#737373",
-    sliceStroke: isDark ? "#18181b" : "#ffffff",
-    tooltipBg: isDark ? "#404040" : "#f5f5f5",
-    tooltipBorder: isDark ? "#525252" : "#d4d4d4",
-    tooltipText: isDark ? "#f5f5f5" : "#404040",
-    tooltipLabel: isDark ? "#a3a3a3" : "#525252",
-    labelLineStroke: isDark ? "#525252" : "#d4d4d4",
-    pieLabelFill: isDark ? "#a3a3a3" : "#525252",
-    cursorFill: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
-  }), [isDark])
+  const chartChrome = useChartChrome()
 
   // SSR の初期HTMLと一致させるため、保存済みのグラフ表示設定はマウント後に反映する
   useEffect(() => {
@@ -576,61 +126,7 @@ export default function StatsPage() {
     setIsColorful(savedColorful)
   }, [])
 
-  const todayStr = toISODate(new Date())
-  const threeMonthsAgoStr = (() => {
-    const now = new Date()
-    return toISODate(new Date(now.getFullYear(), now.getMonth() - 3, now.getDate()))
-  })()
-  const oneYearAgoStr = (() => {
-    const now = new Date()
-    return toISODate(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()))
-  })()
-  const yearStartStr = `${currentYear}-01-01`
-  const minRecordDate = useMemo(
-    () => records.reduce((min, r) => (!min || r.date < min ? r.date : min), "") || todayStr,
-    [records, todayStr],
-  )
-
-  const catDisplayStart = catPreset === "3m" ? threeMonthsAgoStr
-    : catPreset === "1y" ? oneYearAgoStr
-    : catPreset === "year" ? yearStartStr
-    : catPreset === "all" ? minRecordDate
-    : catStart
-  const catDisplayEnd = catPreset === "custom" ? catEnd : todayStr
-
-  const catFilterStart = catPreset === "all" ? "" : catDisplayStart
-  const catFilterEnd = catPreset === "all" ? "" : catDisplayEnd
-
-  // カテゴリ別内訳カードの props を安定させるため useCallback で参照を固定する
-  const selectCatPreset = useCallback((p: PeriodPreset) => {
-    if (p === "custom" && catPreset !== "custom") {
-      setCatStart(catDisplayStart)
-      setCatEnd(catDisplayEnd)
-    }
-    setCatPreset(p)
-  }, [catPreset, catDisplayStart, catDisplayEnd])
-
-  const changeCatStart = useCallback((v: string) => {
-    if (catPreset !== "custom") {
-      setCatEnd(catDisplayEnd)
-      setCatPreset("custom")
-    }
-    setCatStart(v)
-  }, [catPreset, catDisplayEnd])
-  const changeCatEnd = useCallback((v: string) => {
-    if (catPreset !== "custom") {
-      setCatStart(catDisplayStart)
-      setCatPreset("custom")
-    }
-    setCatEnd(v)
-  }, [catPreset, catDisplayStart])
-
-  // 月別/年別のグラフ種別トグルなど無関係な再レンダーで参照が変わらないよう useMemo で固定する
-  const catFilteredRecords = useMemo(() => records.filter(r => {
-    if (catFilterStart && r.date < catFilterStart) return false
-    if (catFilterEnd && r.date > catFilterEnd) return false
-    return true
-  }), [records, catFilterStart, catFilterEnd])
+  const categoryPeriod = usePeriodFilter(records)
 
   const selectMonthlyRange = (range: MonthlyRange) => {
     setMonthlyRange(range)
@@ -638,38 +134,6 @@ export default function StatsPage() {
   }
 
   const activeCategoryMap = isColorful ? CATEGORY_MAP_COLORFUL : CATEGORY_MAP_BLUE
-  const categoryData = useMemo(() => catFilteredRecords.reduce((acc: CategoryDatum[], curr) => {
-    const config = activeCategoryMap[curr.category] || activeCategoryMap.other
-    const label = t(`categories.${curr.category}`)
-    const found = acc.find(a => a.name === label)
-    if (found) found.value += curr.amount
-    else acc.push({ name: label, value: curr.amount, fill: config.color })
-    return acc
-  }, []), [catFilteredRecords, activeCategoryMap, t])
-
-  // labelとlabelLineで共有するため categoryData 変化時のみ再生成する
-  const pieLabelDeltas = useMemo(
-    () => computePieLabelYDeltas(categoryData, PIE_MIN_ANGLE_DEG, PIE_OUTER_RADIUS),
-    [categoryData],
-  )
-
-  const totalAmount = useMemo(
-    () => catFilteredRecords.reduce((sum, r) => sum + r.amount, 0),
-    [catFilteredRecords],
-  )
-
-  useEffect(() => {
-    if (categoryData.length > 0 && !hasAnimatedPie.current) {
-      hasAnimatedPie.current = true
-      setPieAnimKey(k => k + 1)
-    }
-  }, [categoryData.length])
-
-  useEffect(() => {
-    if (isFirstCatFilter.current) { isFirstCatFilter.current = false; return }
-    setPieAnimKey(k => k + 1)
-  }, [catFilterStart, catFilterEnd])
-
 
   type MonthlyBucket = { month: string } & Record<CategoryKey, number>
   const monthlyData = useMemo<MonthlyBucket[]>(() => {
@@ -787,38 +251,6 @@ export default function StatsPage() {
   const renderCategoryLegendLabel = useCallback((value: string) => (
     <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t(`categories.${value}`)}</span>
   ), [t])
-  const renderRawLegendLabel = useCallback((value: string) => (
-    <span className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{value}</span>
-  ), [])
-  const renderGridLegend = useCallback(
-    (formatLabel: (value: string) => ReactElement) => {
-      const GridLegend = ({ payload }: { payload?: readonly { value?: string | number; color?: string }[] }) => (
-        <ul
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(70px, max-content))',
-            justifyContent: 'center',
-            gap: '8px 20px',
-            listStyle: 'none',
-            margin: 0,
-            padding: '20px 16px 12px',
-          }}
-        >
-          {payload?.map((entry, index) => (
-            <li key={`legend-${index}`} className="flex items-center gap-1.5">
-              <span
-                className="inline-block shrink-0 rounded-full"
-                style={{ width: 8, height: 8, backgroundColor: entry.color }}
-              />
-              {formatLabel(String(entry.value))}
-            </li>
-          ))}
-        </ul>
-      )
-      return GridLegend
-    },
-    [],
-  )
   // 0円の項目を除外して高さを抑える
   const renderStackedBarTooltip = useCallback(
     (labelFormatter: (label: string) => string) => {
@@ -1001,21 +433,7 @@ export default function StatsPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 lg:items-start gap-6">
 
-            <CategoryBreakdownCard
-              categoryData={categoryData}
-              pieLabelDeltas={pieLabelDeltas}
-              totalAmount={totalAmount}
-              pieAnimKey={pieAnimKey}
-              chartChrome={chartChrome}
-              catPreset={catPreset}
-              catDisplayStart={catDisplayStart}
-              catDisplayEnd={catDisplayEnd}
-              onPresetChange={selectCatPreset}
-              onStartChange={changeCatStart}
-              onEndChange={changeCatEnd}
-              renderGridLegend={renderGridLegend}
-              renderRawLegendLabel={renderRawLegendLabel}
-            />
+            <CategoryBreakdownCard period={categoryPeriod} colors={activeCategoryMap} />
 
             <Card className="border-none bg-white dark:bg-card lg:order-first lg:col-span-2">
               <CardHeader className="p-4 pb-2">
