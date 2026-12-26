@@ -1,12 +1,14 @@
 "use client"
 
-import { useState, useMemo, useRef } from "react"
+import { useState, useMemo } from "react"
 import { mutate as globalMutate } from "swr"
 import { createClient } from "@/utils/supabase"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { useWishlists } from "@/lib/hooks/useWishlists"
+import { AdjustCarImageDialog, type AdjustImageTarget } from "@/components/AdjustCarImageDialog"
+import { DeleteCarDialog } from "@/components/DeleteCarDialog"
 import { WishlistTab } from "@/components/WishlistTab"
 import { CarCard, CarCardSkeleton, CarDetail } from "@/components/CarCard"
 import { scrollToPageTop } from "@/utils/pageScroll"
@@ -23,23 +25,11 @@ import { FormSection } from "@/components/ui/FormSection"
 import { SwitchRow } from "@/components/ui/ListGroup"
 import { Skeleton, SkeletonTabs, SkeletonText } from "@/components/ui/skeleton"
 import { IconButton } from "@/components/ui/IconButton"
-import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter, DialogActionButton } from "@/components/ui/dialog"
 import { CarFront, X, ListTodo, Camera, Pencil, Trash2, Move, IdCard, Gauge, CalendarDays, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { useTranslation } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
-import {
-  getCarImageStyle,
-  clampImagePosition,
-  clampImageScale,
-  DEFAULT_IMAGE_POSITION_X,
-  DEFAULT_IMAGE_POSITION_Y,
-  DEFAULT_IMAGE_SCALE,
-  MIN_IMAGE_SCALE,
-  MAX_IMAGE_SCALE,
-  type CarImageTransform,
-  listCarImagePaths,
-} from "@/utils/carImage"
+import { DEFAULT_IMAGE_POSITION_X, DEFAULT_IMAGE_POSITION_Y, DEFAULT_IMAGE_SCALE, listCarImagePaths } from "@/utils/carImage"
 import type { Car } from "@/lib/types"
 import { sumRecordAmountByCar, getCarTotalCost } from "@/lib/carTotals"
 import { stripImageMetadata } from "@/utils/stripImageMetadata"
@@ -57,26 +47,13 @@ const CAR_STATUS_ORDER: Record<string, number> = {
   archived_excluded: 3,
 }
 
-// 写真の差し替え直後は車データの再取得を待たずに開くため、Car の一部だけを持つ
-type AdjustImageTarget = Pick<Car, "id" | "image_url"> & Partial<Pick<Car, "name">> & CarImageTransform
-
 export default function GaragePage() {
   const [isAddingCar, setIsAddingCar] = useState(false)
   const [editCarId, setEditCarId] = useState<string | null>(null)
   const [savingCar, setSavingCar] = useState(false)
 
   const [deleteCarTarget, setDeleteCarTarget] = useState<Car | null>(null)
-  const [deleteCarConfirmName, setDeleteCarConfirmName] = useState("")
-  const [deletingCar, setDeletingCar] = useState(false)
-  const [deleteCarRecurringCount, setDeleteCarRecurringCount] = useState<number | null>(null)
-
   const [adjustTarget, setAdjustTarget] = useState<AdjustImageTarget | null>(null)
-  const [adjustPosX, setAdjustPosX] = useState(DEFAULT_IMAGE_POSITION_X)
-  const [adjustPosY, setAdjustPosY] = useState(DEFAULT_IMAGE_POSITION_Y)
-  const [adjustScale, setAdjustScale] = useState(DEFAULT_IMAGE_SCALE)
-  const [savingPosition, setSavingPosition] = useState(false)
-  const previewRef = useRef<HTMLDivElement>(null)
-  const dragState = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null)
 
   const supabase = createClient()
   const { t } = useTranslation()
@@ -246,55 +223,13 @@ export default function GaragePage() {
     }
   }
 
-  // 定期費用はガレージで取得していないため、削除される件数をここで取得
-  const openDeleteCarDialog = async (car: Car) => {
-    setDeleteCarTarget(car)
-    setDeleteCarConfirmName("")
-    setDeleteCarRecurringCount(null)
-    const { count } = await supabase
-      .from("recurring_costs")
-      .select("id", { count: "exact", head: true })
-      .eq("car_id", car.id)
-    setDeleteCarRecurringCount(count ?? 0)
-  }
-
-  // records、wishlists、recurring_costs、odo_logs は FK の ON DELETE CASCADE で車本体と一緒に削除される
-  // Storage の車画像は FK では消えないため、削除前に明示的に削除する
-  const handleDeleteCar = async () => {
-    if (!deleteCarTarget) return
-    if (deleteCarConfirmName !== deleteCarTarget.name) {
-      toast.error(t("garage.name_mismatch"))
-      return
-    }
-
-    setDeletingCar(true)
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-
-      // Storage の車画像を削除する（過去にアップロードした孤立画像も car_id プレフィックスで一括削除）
-      const { paths: targets } = await listCarImagePaths(supabase, user.id, deleteCarTarget.id)
-      if (targets.length > 0) {
-        await supabase.storage.from("cars").remove(targets)
-      }
-
-      const { error } = await supabase.from("cars").delete().eq("id", deleteCarTarget.id)
-      if (error) {
-        toast.error(t("common.delete_failed") + ": " + error.message)
-      } else {
-        toast.success(t("garage.car_deleted", { name: deleteCarTarget.name }))
-        setDeleteCarTarget(null)
-        setDeleteCarConfirmName("")
-        // CASCADE で消える関連データ含め、再取得せずキャッシュから取り除く
-        const remainingCars = cars.filter((c) => c.id !== deleteCarTarget.id)
-        await mutateCars(remainingCars, { revalidate: false })
-        await mutateRecords((prev) => prev?.filter(r => r.car_id !== deleteCarTarget.id), { revalidate: false })
-        await mutateWishlists((prev) => prev?.filter(w => w.car_id !== deleteCarTarget.id), { revalidate: false })
-        if (userId) await Promise.all([globalMutate(["recurring_costs", userId]), globalMutate(["odo_logs", userId])])
-      }
-    } finally {
-      setDeletingCar(false)
-    }
+  const handleCarDeleted = async (carId: string) => {
+    setDeleteCarTarget(null)
+    // CASCADE で消える関連データ含め、再取得せずキャッシュから取り除く
+    await mutateCars(cars.filter((c) => c.id !== carId), { revalidate: false })
+    await mutateRecords((prev) => prev?.filter(r => r.car_id !== carId), { revalidate: false })
+    await mutateWishlists((prev) => prev?.filter(w => w.car_id !== carId), { revalidate: false })
+    if (userId) await Promise.all([globalMutate(["recurring_costs", userId]), globalMutate(["odo_logs", userId])])
   }
 
   const handleImageUpload = async (carId: string, event: React.ChangeEvent<HTMLInputElement>) => {
@@ -367,7 +302,7 @@ export default function GaragePage() {
       await mutateCars()
       // アップロード直後に位置・ズーム調整モーダルを開き、新しい画像をすぐ調整できるようにする
       const baseCar = cars.find((c) => c.id === carId) || {}
-      handleStartAdjustImage({
+      setAdjustTarget({
         ...baseCar,
         id: carId,
         image_url: publicUrl,
@@ -375,52 +310,6 @@ export default function GaragePage() {
         image_position_y: DEFAULT_IMAGE_POSITION_Y,
         image_scale: DEFAULT_IMAGE_SCALE,
       })
-    }
-  }
-
-  // 既存ユーザーは NULL の可能性があるためデフォルトにフォールバック
-  const handleStartAdjustImage = (car: AdjustImageTarget) => {
-    setAdjustTarget(car)
-    setAdjustPosX(car.image_position_x ?? DEFAULT_IMAGE_POSITION_X)
-    setAdjustPosY(car.image_position_y ?? DEFAULT_IMAGE_POSITION_Y)
-    setAdjustScale(car.image_scale ?? DEFAULT_IMAGE_SCALE)
-  }
-
-  const handleAdjustPointerDown = (e: React.PointerEvent) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    dragState.current = { startX: e.clientX, startY: e.clientY, baseX: adjustPosX, baseY: adjustPosY }
-  }
-
-  const handleAdjustPointerMove = (e: React.PointerEvent) => {
-    if (!dragState.current || !previewRef.current) return
-    const rect = previewRef.current.getBoundingClientRect()
-    // ドラッグ量をプレビュー枠基準で % に換算（画像を掴んで動かす感覚にするため符号を反転）
-    const dxPct = ((e.clientX - dragState.current.startX) / rect.width) * 100
-    const dyPct = ((e.clientY - dragState.current.startY) / rect.height) * 100
-    setAdjustPosX(clampImagePosition(dragState.current.baseX - dxPct))
-    setAdjustPosY(clampImagePosition(dragState.current.baseY - dyPct))
-  }
-
-  const handleAdjustPointerUp = () => {
-    dragState.current = null
-  }
-
-  const handleSaveImagePosition = async () => {
-    if (!adjustTarget) return
-    setSavingPosition(true)
-    const payload = {
-      image_position_x: clampImagePosition(adjustPosX),
-      image_position_y: clampImagePosition(adjustPosY),
-      image_scale: clampImageScale(adjustScale),
-    }
-    const { error } = await supabase.from("cars").update(payload).eq("id", adjustTarget.id)
-    setSavingPosition(false)
-    if (error) {
-      toast.error(t("garage.db_update_failed"))
-    } else {
-      toast.success(t("garage.position_saved"))
-      setAdjustTarget(null)
-      await mutateCars()
     }
   }
 
@@ -588,7 +477,7 @@ export default function GaragePage() {
                       {car.image_url && (
                         <button
                           type="button"
-                          onClick={() => handleStartAdjustImage(car)}
+                          onClick={() => setAdjustTarget(car)}
                           className="bg-black/40 hover:bg-black/70 text-white p-2 rounded-full cursor-pointer transition-all backdrop-blur-sm opacity-80 hover:opacity-100 shadow-lg"
                           title={t("garage.adjust_image")}
                         >
@@ -618,7 +507,7 @@ export default function GaragePage() {
                           <Pencil size={15} />
                         </IconButton>
                         <IconButton
-                          onClick={() => { openDeleteCarDialog(car) }}
+                          onClick={() => setDeleteCarTarget(car)}
                           tone="destructive"
                           title={t("common.delete")}
                         >
@@ -634,109 +523,26 @@ export default function GaragePage() {
         </TabsContent>
 
         {deleteCarTarget && (
-          <Dialog open onOpenChange={(open) => { if (!open && !deletingCar) { setDeleteCarTarget(null); setDeleteCarConfirmName(""); } }}>
-            {/* スマホでキーボードが勝手に開かないよう、確認入力欄への自動フォーカスは止める */}
-            <DialogContent showCloseButton={false} className="max-w-md" onOpenAutoFocus={(e) => e.preventDefault()}>
-              <DialogTitle className="pr-0">{t("garage.delete_car_title")}</DialogTitle>
-              <DialogDescription className="mt-2">
-                <span className="font-bold text-slate-800 dark:text-foreground">{t("garage.delete_car_message", { name: deleteCarTarget.name })}</span><br />
-                {t("garage.delete_car_warning")}
-              </DialogDescription>
-              <p className="mt-3 text-xs font-bold text-red-600 dark:text-red-300">
-                {t("garage.delete_car_data_count", {
-                  records: records.filter((r) => r.car_id === deleteCarTarget.id).length,
-                  wishlists: wishlists.filter((w) => w.car_id === deleteCarTarget.id).length,
-                  recurring: deleteCarRecurringCount ?? "…",
-                })}
-              </p>
-              <p className="mt-1 text-xs text-slate-600 dark:text-muted-foreground">
-                {t("garage.delete_car_archive_hint")}
-              </p>
-              <div className="mt-5 space-y-2">
-                <p className="text-xs font-bold text-slate-800 dark:text-foreground">
-                  {t("garage.delete_confirm_instruction")}
-                </p>
-                <Input
-                  placeholder={deleteCarTarget.name}
-                  value={deleteCarConfirmName}
-                  onChange={(e) => setDeleteCarConfirmName(e.target.value)}
-                  className="bg-white dark:bg-card placeholder:text-slate-300 dark:placeholder:text-muted-foreground"
-                />
-              </div>
-              <DialogFooter>
-                <DialogActionButton
-                  variant="outline"
-                  disabled={deletingCar}
-                  onClick={() => { setDeleteCarTarget(null); setDeleteCarConfirmName(""); }}
-                >
-                  {t("common.cancel")}
-                </DialogActionButton>
-                <DialogActionButton
-                  destructive
-                  disabled={deleteCarConfirmName !== deleteCarTarget.name || deletingCar}
-                  onClick={handleDeleteCar}
-                >
-                  {deletingCar ? t("common.deleting") : t("common.delete_action")}
-                </DialogActionButton>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <DeleteCarDialog
+            car={deleteCarTarget}
+            recordCount={records.filter((r) => r.car_id === deleteCarTarget.id).length}
+            wishlistCount={wishlists.filter((w) => w.car_id === deleteCarTarget.id).length}
+            onClose={() => setDeleteCarTarget(null)}
+            onDeleted={handleCarDeleted}
+          />
         )}
 
         {adjustTarget && (
-          <Dialog open onOpenChange={(open) => { if (!open && !savingPosition) setAdjustTarget(null) }}>
-            <DialogContent showCloseButton={false} className="max-w-md" onOpenAutoFocus={(e) => e.preventDefault()}>
-              <div className="flex items-center gap-3 text-slate-800 dark:text-foreground">
-                <Move size={20} />
-                <DialogTitle className="pr-0">{t("garage.adjust_image_title")}</DialogTitle>
-              </div>
-              <DialogDescription className="mt-2 text-xs text-slate-600 dark:text-muted-foreground font-medium">{t("garage.adjust_image_hint")}</DialogDescription>
-
-              <div
-                ref={previewRef}
-                className="mt-4 relative aspect-[11/6] w-full bg-neutral-800 rounded-lg overflow-hidden cursor-move select-none touch-none"
-                onPointerDown={handleAdjustPointerDown}
-                onPointerMove={handleAdjustPointerMove}
-                onPointerUp={handleAdjustPointerUp}
-                onPointerCancel={handleAdjustPointerUp}
-              >
-                {/* Storage の公開URLを直接表示し、getCarImageStyle の位置・ズームを img に当てるため next/image は使わない */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={adjustTarget.image_url ?? undefined}
-                  alt={adjustTarget.name}
-                  draggable={false}
-                  className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                  style={getCarImageStyle({ image_position_x: adjustPosX, image_position_y: adjustPosY, image_scale: adjustScale })}
-                />
-              </div>
-
-              <div className="mt-4 space-y-1">
-                <div className="flex justify-between items-center">
-                  <Label className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("garage.zoom")}</Label>
-                  <span className="text-xs font-medium text-slate-500 dark:text-muted-foreground tabular-nums">{adjustScale.toFixed(1)}x</span>
-                </div>
-                <input
-                  type="range"
-                  min={MIN_IMAGE_SCALE}
-                  max={MAX_IMAGE_SCALE}
-                  step={0.1}
-                  value={adjustScale}
-                  onChange={(e) => setAdjustScale(clampImageScale(parseFloat(e.target.value)))}
-                  className="w-full accent-slate-800 cursor-pointer"
-                />
-              </div>
-
-              <DialogFooter>
-                <DialogActionButton variant="secondary" disabled={savingPosition} onClick={() => setAdjustTarget(null)}>
-                  {t("common.cancel")}
-                </DialogActionButton>
-                <DialogActionButton disabled={savingPosition} onClick={handleSaveImagePosition}>
-                  {savingPosition ? t("common.saving") : t("common.save")}
-                </DialogActionButton>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <AdjustCarImageDialog
+            // 調整中に別の写真のアップロードが終わると対象が入れ替わるため、位置とズームを初期化し直す
+            key={adjustTarget.image_url}
+            target={adjustTarget}
+            onClose={() => setAdjustTarget(null)}
+            onSaved={async () => {
+              setAdjustTarget(null)
+              await mutateCars()
+            }}
+          />
         )}
 
         <WishlistTab userId={userId} cars={cars} loading={loading} />
