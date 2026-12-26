@@ -21,6 +21,7 @@ import { getFuelUnit } from "@/lib/fuelTypes"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useUserProfile } from "@/lib/hooks/useUserProfile"
 import { useCars } from "@/lib/hooks/useCars"
+import { filterByStatsCars, filterInputCars } from "@/lib/carStatus"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { saveOdoUpdate } from "@/lib/carOdo"
 import { toISODate } from "@/lib/date/calendar"
@@ -62,16 +63,13 @@ export default function Home() {
   const carsById = useMemo(() => new Map(allCars.map(c => [c.id, c])), [allCars])
 
   const cars = useMemo(
-    () => allCars.filter(c => c.status === "active" && c.is_display_home),
+    () => filterInputCars(allCars).filter(c => c.is_display_home),
     [allCars]
   )
 
   const records = useMemo(
-    () => allRecords.filter(r => {
-      const car = carsById.get(r.car_id)
-      return car && (car.status === "active" || car.status === "archived")
-    }),
-    [allRecords, carsById]
+    () => filterByStatsCars(allRecords, allCars),
+    [allRecords, allCars]
   )
 
   const alerts = useMemo(() => generateMaintAlerts(cars, records, maintSettings), [cars, records, maintSettings])

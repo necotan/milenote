@@ -13,6 +13,7 @@ import { useTranslation } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
+import { filterByStatsCars, filterStatsCars } from "@/lib/carStatus"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { useMonthlyRange } from "@/lib/hooks/useMonthlyRange"
 import { usePeriodFilter } from "@/lib/hooks/usePeriodFilter"
@@ -52,14 +53,10 @@ export default function StatsPage() {
 
   const loading = userLoading || (!!userId && (carsLoading || recordsLoading))
 
-  const statsCars = useMemo(
-    () => allCars.filter(c => c.status === "active" || c.status === "archived"),
-    [allCars]
-  )
-  const statsCarIds = useMemo(() => new Set(statsCars.map(c => c.id)), [statsCars])
+  const statsCars = useMemo(() => filterStatsCars(allCars), [allCars])
   const records = useMemo(
-    () => allRecords.filter(r => statsCarIds.has(r.car_id)),
-    [allRecords, statsCarIds]
+    () => filterByStatsCars(allRecords, allCars),
+    [allRecords, allCars]
   )
   const totalOdo = useMemo(
     () => Math.max(...statsCars.map(c => c.current_odo), 0),

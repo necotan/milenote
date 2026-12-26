@@ -79,7 +79,7 @@ The Stop hook in `.claude/settings.json` runs lint and type check when Claude fi
 Status semantics, per-screen filters, and the checklist: `docs/delete-design.md`. Re-check these rules whenever you add a query or a delete.
 
 - `cars.status`: `pending`, `active`, `archived` (former car, in stats), `archived_excluded` (former car, out of stats). There is no `deleted` status. Deleting a car is a physical delete; do not add a soft delete.
-- Filter cars and car-linked data (records / recurring_costs / wishlists) by car `status` in every list, aggregate, export, and batch job (stats: `active` + `archived`; input: `active`). `useCars` and `useRecords` return all rows for the user, so filter before use. Why: hidden cars' records once leaked into the record list and CSV export.
+- Filter cars and car-linked data (records / recurring_costs / wishlists) by car `status` in every list, aggregate, export, and batch job (stats: `active` + `archived`; input: `active`). `useCars` and `useRecords` return all rows for the user, so filter before use with the helpers in `lib/carStatus.ts`; do not write the status list again in a screen or query. Why: hidden cars' records once leaked into the record list and CSV export.
 - When deleting a car or any other parent, clean up its children and Storage. Children are `ON DELETE CASCADE` on `car_id`; car images in the `cars` bucket must be removed in code. Check the FK `ON DELETE` behavior whenever adding a parent-child relation. Why: deletes once left child data behind.
 
 ## Git workflow

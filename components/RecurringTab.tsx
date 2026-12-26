@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { createClient } from "@/utils/supabase"
 import { useRecurringCosts } from "@/lib/hooks/useRecurringCosts"
+import { filterByStatsCars } from "@/lib/carStatus"
 import { scrollToPageTop } from "@/utils/pageScroll"
 import type { Car, RecurringCost } from "@/lib/types"
 import { Button } from "@/components/ui/button"
@@ -258,11 +259,7 @@ export default function RecurringTab({
   onRecordsChanged?: () => void
 }) {
   const { recurringCosts: allCosts, isLoading: loading, mutate: mutateCosts } = useRecurringCosts(userId)
-  const costs = allCosts
-    .filter(c => {
-      const car = carsById.get(c.car_id)
-      return car && (car.status === "active" || car.status === "archived")
-    })
+  const costs = filterByStatsCars(allCosts, carsById.values())
     .sort((a, b) => a.next_billing_date.localeCompare(b.next_billing_date))
   const [isAdding, setIsAdding] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)

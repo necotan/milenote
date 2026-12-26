@@ -27,8 +27,8 @@ When a car changes to `archived` or `archived_excluded`, the trigger `pause_recu
 
 ### Reading data
 
-- `useCars` and `useRecords` return every row for the user so that screens share one SWR cache. Each caller filters by car status.
-- Lists, totals, stats, and exports of records and recurring costs include cars in `active` and `archived` only. Examples: `app/stats/page.tsx`, `app/records/page.tsx`, the CSV export in `app/mypage/page.tsx` (`cars!inner(...)` with `.in("cars.status", ["active", "archived"])`).
+- `useCars` and `useRecords` return every row for the user so that screens share one SWR cache. Each caller filters by car status with the helpers in `lib/carStatus.ts`; do not write the status list again in a screen.
+- Lists, totals, stats, and exports of records and recurring costs include cars in `active` and `archived` only. Examples: `app/stats/page.tsx`, `app/records/page.tsx`, the CSV export in `app/mypage/page.tsx` (`cars!inner(...)` with `.in("cars.status", STATS_CAR_STATUSES)`).
 - Car pickers for new input show `active` cars only. Home and maintenance alerts use `active` cars with `is_display_home`.
 - Server-side batch jobs filter the same way: `process_due_recurring_costs` only processes cars in `active` and `archived`.
 - The garage lists every status, because it is where status is changed.

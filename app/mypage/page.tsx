@@ -24,6 +24,7 @@ import { pluralKey, useTranslation } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
 import { recordsToCsv, downloadCsv, buildExportFilename } from "@/lib/csvExport"
 import { fetchAllRows } from "@/lib/fetchAllRows"
+import { STATS_CAR_STATUSES } from "@/lib/carStatus"
 import type { ExportRecord } from "@/lib/csvExport"
 import Footer from "@/components/ui/Footer"
 import { MAINT_CATEGORIES } from "@/lib/subcategories"
@@ -618,7 +619,7 @@ export default function MyPage() {
           .from("records")
           .select("date, category, sub_category, amount, odo_at_record, fuel_amount, fuel_unit_price, fill_type, memo, cars!inner(name, fuel_type, status)")
           .eq("user_id", user.id)
-          .in("cars.status", ["active", "archived"])
+          .in("cars.status", STATS_CAR_STATUSES)
           .order("date", { ascending: false })
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })

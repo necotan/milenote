@@ -18,6 +18,7 @@ import { useTranslation, formatDateLocale } from "@/lib/i18n"
 import { usePageLoadingGate } from "@/lib/loadingGate"
 import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
+import { filterInputCars } from "@/lib/carStatus"
 import { useOdoLogs } from "@/lib/hooks/useOdoLogs"
 import { FilterChip } from "@/components/ui/FilterChips"
 import { useChipTapHandlers } from "@/lib/hooks/useChipTapHandlers"
@@ -44,7 +45,7 @@ function OdoHistoryPageInner() {
   }, [])
 
   // 履歴の編集は推定や current_odo に影響するため、入力の対象と同じく使用中の車だけにする
-  const cars = useMemo(() => allCars.filter(c => c.status === "active"), [allCars])
+  const cars = useMemo(() => filterInputCars(allCars), [allCars])
 
   const [selectedCarId, setSelectedCarId] = useState("")
   const queryCarId = searchParams.get("car")
