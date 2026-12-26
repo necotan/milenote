@@ -39,7 +39,7 @@ Why: rows of cars that should be hidden once appeared in the record list and the
 
 | Target | How | Cleanup |
 |---|---|---|
-| Car | `delete()` on `cars` in `handleDeleteCar` (`app/garage/page.tsx`) | `records`, `recurring_costs`, `wishlists`, and `odo_logs` are removed by `ON DELETE CASCADE` on `car_id`. Car images in Storage are removed explicitly before the delete. |
+| Car | `delete()` on `cars` in `handleDelete` (`components/DeleteCarDialog.tsx`) | `records`, `recurring_costs`, `wishlists`, and `odo_logs` are removed by `ON DELETE CASCADE` on `car_id`. Car images in Storage are removed explicitly before the delete. |
 | Recurring cost, wishlist item | `delete()` on the row | None; they have no children or files. |
 | Record, ODO history entry | `delete()` on the row | No children or files. Recalculate `cars.current_odo` with `recalcCarOdo` (`lib/carOdo.ts`). |
 
