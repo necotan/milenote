@@ -420,6 +420,7 @@
     "export_col_unit_price": "単価(円)",
     "export_col_entry_ic": "入口IC",
     "export_col_exit_ic": "出口IC",
+    "export_col_interval_months": "点検周期(ヶ月)",
     "export_col_inspection_expiry_date": "車検満了日",
     "export_col_includes_compulsory_insurance": "自賠責保険を含む",
     "export_col_shop_name": "店名",

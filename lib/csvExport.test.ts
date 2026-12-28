@@ -5,7 +5,7 @@ import { recordsToCsv, type ExportRecord } from "./csvExport.ts"
 const base: ExportRecord = {
   date: "2026-01-10", category: "maintenance", sub_category: null, amount: 1000, odo_at_record: null,
   fuel_amount: null, fuel_unit_price: null, fill_type: null,
-  entry_ic: null, exit_ic: null, inspection_expiry_date: null, includes_compulsory_insurance: false,
+  entry_ic: null, exit_ic: null, interval_months: null, inspection_expiry_date: null, includes_compulsory_insurance: false,
   shop_name: null, memo: null, cars: { name: "car", fuel_type: null },
 }
 
@@ -28,6 +28,11 @@ test("inspection expiry and compulsory insurance are exported", () => {
   assert.equal(included.inspection_expiry_date, "2028/01/10")
   assert.equal(included.includes_compulsory_insurance, "mypage.export_yes")
   assert.equal(exportRow(inspection).includes_compulsory_insurance, "mypage.export_no")
+})
+
+test("periodic inspection interval is exported", () => {
+  assert.equal(exportRow({ sub_category: "periodic_inspection", interval_months: 3 }).interval_months, "3")
+  assert.equal(exportRow({ sub_category: "periodic_inspection" }).interval_months, "")
 })
 
 test("inspection columns are empty for other records", () => {

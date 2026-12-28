@@ -625,7 +625,7 @@ export default function MyPage() {
       const { data, error } = await fetchAllRows(() =>
         supabase
           .from("records")
-          .select("date, category, sub_category, amount, odo_at_record, fuel_amount, fuel_unit_price, fill_type, entry_ic, exit_ic, inspection_expiry_date, includes_compulsory_insurance, shop_name, memo, cars!inner(name, fuel_type, status)")
+          .select("date, category, sub_category, amount, odo_at_record, fuel_amount, fuel_unit_price, fill_type, entry_ic, exit_ic, interval_months, inspection_expiry_date, includes_compulsory_insurance, shop_name, memo, cars!inner(name, fuel_type, status)")
           .eq("user_id", user.id)
           .in("cars.status", STATS_CAR_STATUSES)
           .order("date", { ascending: false })
