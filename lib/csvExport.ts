@@ -13,6 +13,7 @@ export type ExportRecord = {
   fill_type: FillType | null
   entry_ic: string | null
   exit_ic: string | null
+  interval_months: number | null
   inspection_expiry_date: string | null
   includes_compulsory_insurance: boolean
   shop_name: string | null
@@ -57,6 +58,7 @@ export function recordsToCsv(records: ExportRecord[], t: TFunc): string {
     t("mypage.export_col_unit_price"),
     t("mypage.export_col_entry_ic"),
     t("mypage.export_col_exit_ic"),
+    t("mypage.export_col_interval_months"),
     t("mypage.export_col_inspection_expiry_date"),
     t("mypage.export_col_includes_compulsory_insurance"),
     t("mypage.export_col_shop_name"),
@@ -82,6 +84,7 @@ export function recordsToCsv(records: ExportRecord[], t: TFunc): string {
       r.fuel_unit_price ?? "",
       r.entry_ic ?? "",
       r.exit_ic ?? "",
+      r.interval_months ?? "",
       r.inspection_expiry_date?.replace(/-/g, "/") ?? "",
       // 車検以外の記録は常に false で保存されるため、「いいえ」と出すと意味のある値に見えてしまう
       r.sub_category === "vehicle_inspection"
