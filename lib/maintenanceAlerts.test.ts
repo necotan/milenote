@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { DEFAULT_MAINT_SETTINGS, generateMaintAlerts } from "./maintenanceAlerts.ts"
+import { MAINT_CATEGORIES, MAINT_TYPE_CATEGORY, SUB_CATEGORIES } from "./subcategories.ts"
 
 const settings = { vehicle_inspection: DEFAULT_MAINT_SETTINGS.vehicle_inspection }
 
@@ -54,4 +55,13 @@ test("inspection is overdue from the day after expiry", () => {
   assert.ok(onDay.hasRecord && after.hasRecord)
   assert.equal(onDay.isOver, false)
   assert.equal(after.isOver, true)
+})
+
+test("alert items, default settings and record categories cover the same slugs", () => {
+  const items = MAINT_CATEGORIES.flatMap(c => c.items).sort()
+  assert.deepEqual(items, Object.keys(DEFAULT_MAINT_SETTINGS).sort())
+  assert.deepEqual(items, Object.keys(MAINT_TYPE_CATEGORY).sort())
+  for (const item of items) {
+    assert.ok((SUB_CATEGORIES[MAINT_TYPE_CATEGORY[item]] as string[]).includes(item), item)
+  }
 })
