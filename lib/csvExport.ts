@@ -1,4 +1,4 @@
-import { getFillTypeLabelKey, getFuelUnit, type FillType } from "./fuelTypes"
+import { getFillTypeLabelKey, getFuelUnit, type FillType } from "./fuelTypes.ts"
 
 type TFunc = (key: string, params?: Record<string, string | number>) => string
 
@@ -11,6 +11,10 @@ export type ExportRecord = {
   fuel_amount: number | null
   fuel_unit_price: number | null
   fill_type: FillType | null
+  entry_ic: string | null
+  exit_ic: string | null
+  inspection_expiry_date: string | null
+  includes_compulsory_insurance: boolean
   shop_name: string | null
   memo: string | null
   cars: { name: string; fuel_type: string | null } | null
@@ -51,6 +55,10 @@ export function recordsToCsv(records: ExportRecord[], t: TFunc): string {
     t("mypage.export_col_fill_type"),
     t("mypage.export_col_fuel"),
     t("mypage.export_col_unit_price"),
+    t("mypage.export_col_entry_ic"),
+    t("mypage.export_col_exit_ic"),
+    t("mypage.export_col_inspection_expiry_date"),
+    t("mypage.export_col_includes_compulsory_insurance"),
     t("mypage.export_col_shop_name"),
     t("mypage.export_col_memo"),
   ]
@@ -72,6 +80,13 @@ export function recordsToCsv(records: ExportRecord[], t: TFunc): string {
       r.fill_type ? t(getFillTypeLabelKey(r.fill_type, unit)) : "",
       fuel,
       r.fuel_unit_price ?? "",
+      r.entry_ic ?? "",
+      r.exit_ic ?? "",
+      r.inspection_expiry_date?.replace(/-/g, "/") ?? "",
+      // 車検以外の記録は常に false で保存されるため、「いいえ」と出すと意味のある値に見えてしまう
+      r.sub_category === "vehicle_inspection"
+        ? t(r.includes_compulsory_insurance ? "mypage.export_yes" : "mypage.export_no")
+        : "",
       r.shop_name ?? "",
       r.memo ?? "",
     ]
