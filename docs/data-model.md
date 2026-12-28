@@ -48,5 +48,6 @@ Constraints are the last line of validation. Keep them in sync with the UI.
 - `cars.current_odo` is the maximum of the car's `records.odo_at_record`, `odo_logs.odo`, and `purchase_odo`. Write it through `lib/carOdo.ts` (`saveOdoUpdate`, `recalcCarOdo`), not directly. A value lower than that maximum is rejected; the user fixes the wrong value in the history or the record instead.
 
 - Filter car-linked data by car status for each use (`docs/delete-design.md`).
+- The vehicle inspection due date is the later of `cars.inspection_expiry_date` and the expiry date in the latest inspection record that has one (`lib/maintenanceAlerts.ts`). Saving an inspection record does not update the car column.
 - Home totals and maintenance alerts use each car's full record history. Do not add a date range to those queries.
 - The Data API returns at most Max rows (1,000 in production) per request and drops the rest without an error. Fetch any list that can grow past that with `fetchAllRows` in `lib/fetchAllRows.ts`, with an `order` that ends in a unique column such as `id`. When only the largest or newest row is needed, use `order` + `limit(1)` instead (as `lib/carOdo.ts` does).

@@ -3,12 +3,12 @@
 import Link from "next/link"
 import { CalendarDays, TrendingUp } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
-import { pluralKey, useTranslation } from "@/lib/i18n"
+import { formatDateLocale, pluralKey, useTranslation } from "@/lib/i18n"
 import { MAINT_TYPE_CATEGORY } from "@/lib/subcategories"
 import type { MaintAlertItem } from "@/lib/maintenanceAlerts"
 
 export function MaintAlertCard({ alert, className = "", reserveButtonSpace = false }: { alert: MaintAlertItem; className?: string; reserveButtonSpace?: boolean }) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
 
   if (!alert.hasRecord) {
     return (
@@ -63,7 +63,9 @@ export function MaintAlertCard({ alert, className = "", reserveButtonSpace = fal
           </div>
           <div className="flex flex-col gap-1.5 mt-1">
             <div className="flex items-center gap-1 text-[11px] text-slate-600 dark:text-muted-foreground font-medium">
-              <CalendarDays size={10} /> {t(pluralKey("home.months_since_last", alert.monthsPassed), { months: alert.monthsPassed })}
+              <CalendarDays size={10} /> {alert.monthsPassed === null
+                ? t("home.inspection_expires_on", { date: formatDateLocale(alert.expiryDate, locale) })
+                : t(pluralKey("home.months_since_last", alert.monthsPassed), { months: alert.monthsPassed })}
             </div>
             <div className="w-[80%] bg-slate-100 dark:bg-surface-3 h-1.5 rounded-full overflow-hidden">
               <div

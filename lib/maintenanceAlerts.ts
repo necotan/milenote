@@ -3,7 +3,7 @@ import { Wrench, Droplet, Filter, Cog, Snowflake, RefreshCw, BatteryFull, Disc, 
 export type MaintSetting = { km: number; months: number; months_only?: boolean; enabled?: boolean }
 export type MaintSettings = Record<string, MaintSetting>
 
-type MaintAlertCar = { id: string; name: string; current_odo: number }
+type MaintAlertCar = { id: string; name: string; current_odo: number; inspection_expiry_date: string | null }
 type MaintAlertRecord = { car_id: string; sub_category: string | null; date: string; odo_at_record: number; interval_months?: number | null; inspection_expiry_date?: string | null }
 
 type MaintAlertBase = {
@@ -16,6 +16,7 @@ type MaintAlertBase = {
   isDisabled: boolean
 }
 type RecordedMaintAlert = MaintAlertBase & {
+  /** 期日を出せるか。車検は記録がなくても、車両に満了日があれば true */
   hasRecord: true
   isMonthsOnly: boolean
   /** 残り値の単位 */
@@ -23,7 +24,10 @@ type RecordedMaintAlert = MaintAlertBase & {
   /** 残り値（超過時も正の数） */
   value: number
   isOver: boolean
-  monthsPassed: number
+  /** 前回の記録からの経過月数。車両に登録した車検満了日を期日にしたときは null */
+  monthsPassed: number | null
+  /** 車検のときだけ入る満了日 (YYYY-MM-DD) */
+  expiryDate: string | null
   isUrgent: boolean
   /** 周期の消化率（単位の異なる項目同士を並べるために使用） */
   dueRatio: number
@@ -61,8 +65,11 @@ export const DEFAULT_MAINT_SETTINGS: MaintSettings = {
   "vehicle_inspection": { km: 0, months: 0, months_only: true },
 }
 
-// 車検の満了日が何日後に迫ったら警告表示にするか
-const VEHICLE_INSPECTION_URGENT_DAYS = 30
+// 満了日の2ヶ月前から、残りの有効期間を失わずに車検を受けられるため、その時点で警告表示にする
+const VEHICLE_INSPECTION_URGENT_MONTHS = 2
+
+// 前回の車検日が分からないときに、進捗の起点を満了日から逆算するための有効期間
+const VEHICLE_INSPECTION_TERM_MONTHS = 24
 
 // 期日が近いほど細かく知りたいため、残りがこの月数を下回ったら日数で表示する
 const MONTHS_DISPLAY_MIN = 2
@@ -139,7 +146,18 @@ export function generateMaintAlerts(
         if (!lastRecord || r.date > lastRecord.date) lastRecord = r
       }
 
-      if (!lastRecord) {
+      // 車検を受けるたびに満了日は先に延びるため、記録と車両の満了日は遅いほうが最新とみなす
+      const recordExpiry = isVehicleInspection ? lastRecord?.inspection_expiry_date ?? null : null
+      const carExpiry = isVehicleInspection ? car.inspection_expiry_date : null
+      const carExpiryInUse = carExpiry && (!recordExpiry || carExpiry > recordExpiry) ? carExpiry : null
+      const expiryDate = carExpiryInUse ?? recordExpiry
+
+      // 起点は前回の記録日。車両の満了日を使うときは前回の車検日が分からないため逆算する
+      const lastDate = carExpiryInUse
+        ? addMonths(toLocalDate(carExpiryInUse), -VEHICLE_INSPECTION_TERM_MONTHS)
+        : lastRecord && toLocalDate(lastRecord.date)
+
+      if (!lastDate) {
         generatedAlerts.push({
           id: `${car.id}-${maintName}`,
           carId: car.id,
@@ -153,16 +171,13 @@ export function generateMaintAlerts(
         return
       }
 
-      const lastDate = toLocalDate(lastRecord.date)
       // その記録自体に周期指定があれば、マイページの全車共通設定より優先
-      const effectiveMonths = (lastRecord.interval_months && lastRecord.interval_months > 0)
+      const effectiveMonths = (lastRecord?.interval_months && lastRecord.interval_months > 0)
         ? lastRecord.interval_months
         : setting.months
-      const dueDate = isVehicleInspection && lastRecord.inspection_expiry_date
-        ? toLocalDate(lastRecord.inspection_expiry_date)
-        : addMonths(lastDate, effectiveMonths)
+      const dueDate = expiryDate ? toLocalDate(expiryDate) : addMonths(lastDate, effectiveMonths)
       const daysRemaining = daysBetween(today, dueDate)
-      const monthsPassed = wholeMonthsBetween(lastDate, today)
+      const monthsPassed = carExpiryInUse ? null : wholeMonthsBetween(lastDate, today)
 
       // 前回の日を0%、期日を100%とする
       const totalMs = dueDate.getTime() - lastDate.getTime()
@@ -170,7 +185,7 @@ export function generateMaintAlerts(
 
       let kmRemaining = Infinity
       let kmRatio = 0
-      if (!isMonthsOnly && setting.km > 0) {
+      if (lastRecord && !isMonthsOnly && setting.km > 0) {
         kmRemaining = (lastRecord.odo_at_record + setting.km) - car.current_odo
         kmRatio = Math.max(0, (setting.km - kmRemaining) / setting.km)
       }
@@ -178,8 +193,8 @@ export function generateMaintAlerts(
       const progressPercent = Math.min(100, dueRatio * 100)
 
       const isOver = isMonthsOnly ? daysRemaining < 0 : kmRemaining <= 0
-      const urgentDays = isVehicleInspection ? VEHICLE_INSPECTION_URGENT_DAYS : 0
-      const isUrgent = isOver || daysRemaining <= urgentDays
+      const urgentFrom = isVehicleInspection ? addMonths(dueDate, -VEHICLE_INSPECTION_URGENT_MONTHS) : dueDate
+      const isUrgent = isOver || today >= urgentFrom
       const remaining = isMonthsOnly
         ? formatTimeRemaining(today, dueDate)
         : { unit: "km" as const, value: Math.abs(kmRemaining) }
@@ -195,6 +210,7 @@ export function generateMaintAlerts(
         ...remaining,
         isOver,
         monthsPassed,
+        expiryDate,
         isUrgent,
         dueRatio,
         progressPercent,
