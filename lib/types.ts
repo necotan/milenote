@@ -20,6 +20,8 @@ export type Car = {
   created_at: string
   purchase_date: string | null
   first_registration_date: string | null
+  /** 車検の記録にも満了日があるため、期日には遅いほうを使う（lib/maintenanceAlerts.ts） */
+  inspection_expiry_date: string | null
   purchase_odo: number
   image_position_x: number
   image_position_y: number

@@ -88,6 +88,7 @@ export default function GaragePage() {
   const [fuelType, setFuelType] = useState("regular")
   const [currentOdo, setCurrentOdo] = useState("")
   const [firstRegistrationDate, setFirstRegistrationDate] = useState("")
+  const [inspectionExpiryDate, setInspectionExpiryDate] = useState("")
   const [purchaseDate, setPurchaseDate] = useState("")
   const [purchaseOdo, setPurchaseOdo] = useState("")
   const [purchasePrice, setPurchasePrice] = useState("")
@@ -100,7 +101,7 @@ export default function GaragePage() {
     scrollToPageTop()
     setName(""); setMaker(""); setModelCode(""); setYear("");
     setGrade(""); setColor(""); setFuelType("regular"); setCurrentOdo("");
-    setFirstRegistrationDate(""); setPurchaseDate(""); setPurchaseOdo("");
+    setFirstRegistrationDate(""); setInspectionExpiryDate(""); setPurchaseDate(""); setPurchaseOdo("");
     setPurchasePrice(""); setIncludePriceInCost(false);
     setCarStatus("active")
   }
@@ -118,6 +119,7 @@ export default function GaragePage() {
         year: parseInt(year) || null, grade, color, fuel_type: fuelType,
         current_odo: newOdo,
         first_registration_date: firstRegistrationDate ? `${firstRegistrationDate}-01` : null,
+        inspection_expiry_date: inspectionExpiryDate || null,
         purchase_date: purchaseDate || null,
         purchase_odo: parseInt(purchaseOdo) || 0,
         purchase_price: parseInt(purchasePrice) || 0,
@@ -154,6 +156,7 @@ export default function GaragePage() {
     setFuelType(car.fuel_type || "regular")
     setCurrentOdo(car.current_odo ? String(car.current_odo) : "")
     setFirstRegistrationDate(car.first_registration_date ? car.first_registration_date.substring(0, 7) : "")
+    setInspectionExpiryDate(car.inspection_expiry_date || "")
     setPurchaseDate(car.purchase_date || "")
     setPurchaseOdo(car.purchase_odo ? String(car.purchase_odo) : "")
     setPurchasePrice(car.purchase_price ? String(car.purchase_price) : "")
@@ -199,6 +202,7 @@ export default function GaragePage() {
         name, maker, model_code: modelCode,
         year: parseInt(year) || null, grade, color, fuel_type: fuelType,
         first_registration_date: firstRegistrationDate ? `${firstRegistrationDate}-01` : null,
+        inspection_expiry_date: inspectionExpiryDate || null,
         purchase_date: purchaseDate || null,
         purchase_odo: newPurchaseOdo,
         purchase_price: parseInt(purchasePrice) || 0,
@@ -416,6 +420,11 @@ export default function GaragePage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-x-8">
                       <div className="space-y-1"><Label className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("garage.first_registration")}</Label><MonthPicker value={firstRegistrationDate} onChange={setFirstRegistrationDate} className="bg-white dark:bg-card border-slate-200 dark:border-border focus:border-slate-400 h-9 min-h-0" /></div>
                       <div className="space-y-1"><Label className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("common.delivery_date")}</Label><DatePicker value={purchaseDate} onChange={setPurchaseDate} className="bg-white dark:bg-card border-slate-200 dark:border-border focus:border-slate-400 h-9 min-h-0" /></div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("records.inspection_expiry_date")}</Label>
+                        <DatePicker value={inspectionExpiryDate} onChange={setInspectionExpiryDate} className="bg-white dark:bg-card border-slate-200 dark:border-border focus:border-slate-400 h-9 min-h-0" />
+                        <p className="text-[11px] text-slate-500 dark:text-muted-foreground">{t("garage.inspection_expiry_hint")}</p>
+                      </div>
                     </div>
                   </FormSection>
 
