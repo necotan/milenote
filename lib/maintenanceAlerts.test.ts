@@ -65,3 +65,27 @@ test("alert items, default settings and record categories cover the same slugs",
     assert.ok((SUB_CATEGORIES[MAINT_TYPE_CATEGORY[item]] as string[]).includes(item), item)
   }
 })
+
+function oilAlert(currentOdo: number, now: Date) {
+  const car = { id: "c", name: "car", current_odo: currentOdo, inspection_expiry_date: null }
+  const record = { car_id: "c", sub_category: "oil_change", date: "2026-01-10", odo_at_record: 10000 }
+  const alert = generateMaintAlerts([car], [record], { oil_change: { km: 5000, months: 6 } }, { now })[0]
+  assert.ok(alert.hasRecord)
+  return [alert.unit, alert.value, alert.isOver, alert.isUrgent]
+}
+
+test("distance is shown while the period has not passed", () => {
+  assert.deepEqual(oilAlert(12000, new Date(2026, 6, 9)), ["km", 3000, false, false])
+  assert.deepEqual(oilAlert(15500, new Date(2026, 6, 9)), ["km", 500, true, true])
+})
+
+test("period is shown once it has passed even if distance remains", () => {
+  assert.deepEqual(oilAlert(12000, new Date(2026, 6, 10)), ["days", 0, false, true])
+  assert.deepEqual(oilAlert(12000, new Date(2026, 6, 11)), ["days", 1, true, true])
+  assert.deepEqual(oilAlert(12000, new Date(2026, 9, 10)), ["months", 3, true, true])
+})
+
+test("the more exceeded of distance and period is shown when both have passed", () => {
+  assert.deepEqual(oilAlert(20000, new Date(2026, 6, 20)), ["km", 5000, true, true])
+  assert.deepEqual(oilAlert(15100, new Date(2027, 0, 10)), ["months", 6, true, true])
+})
