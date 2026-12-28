@@ -202,10 +202,12 @@ export function generateMaintAlerts(
       const dueRatio = Math.max(kmRatio, timeRatio)
       const progressPercent = Math.min(100, dueRatio * 100)
 
-      const isOver = isMonthsOnly ? daysRemaining < 0 : kmRemaining <= 0
+      const isOver = kmRemaining <= 0 || daysRemaining < 0
       const urgentFrom = isVehicleInspection ? addMonths(dueDate, -VEHICLE_INSPECTION_URGENT_MONTHS) : dueDate
       const isUrgent = isOver || today >= urgentFrom
-      const remaining = isMonthsOnly
+      // 距離が残っていても期日が来ていれば期間で表示する。両方とも過ぎているときは、周期に対する超過が大きいほうを出す
+      const showsTime = isMonthsOnly || (daysRemaining <= 0 && timeRatio > kmRatio)
+      const remaining = showsTime
         ? formatTimeRemaining(today, dueDate)
         : { unit: "km" as const, value: Math.abs(kmRemaining) }
 
