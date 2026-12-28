@@ -16,7 +16,7 @@ import { SettingsCard, SettingsCardSkeleton } from "@/components/ui/SettingsCard
 import { SettingsToggle } from "@/components/ui/SettingsToggle"
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogTitle, DialogFooter, DialogActionButton } from "@/components/ui/dialog"
-import { User, LogOut, Wrench, LayoutTemplate, Globe, Accessibility, Download, Car, Bell, BarChart3, GripVertical, ChevronRight, Droplet, Filter, Cog, Snowflake, RefreshCw, BatteryFull, Disc, ClipboardCheck, CarFront, AtSign, Info, Lock } from "lucide-react"
+import { User, LogOut, Wrench, LayoutTemplate, Globe, Accessibility, Download, Car, Bell, BarChart3, GripVertical, ChevronRight, Droplet, Filter, Cog, Snowflake, RefreshCw, BatteryFull, Disc, ClipboardCheck, CarFront, AtSign, Info, Lock, Droplets, AirVent, Wind, Zap } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { useTheme } from "next-themes"
@@ -40,6 +40,10 @@ const MAINT_ITEM_ICON: Record<string, LucideIcon> = {
   tire_rotation: RefreshCw,
   battery_change: BatteryFull,
   brake_pad_change: Disc,
+  brake_fluid_change: Droplets,
+  air_filter_change: Wind,
+  cabin_air_filter_change: AirVent,
+  spark_plug_change: Zap,
   inspection_12m: ClipboardCheck,
   inspection_24m: ClipboardCheck,
   periodic_inspection: ClipboardCheck,
@@ -54,6 +58,10 @@ const MAINT_PRESETS: Record<string, { km?: number[]; months: number[] }> = {
   tire_rotation: { km: [5000, 10000, 15000], months: [6, 12, 18] },
   battery_change: { km: [20000, 30000, 40000], months: [12, 24, 36] },
   brake_pad_change: { km: [30000, 50000, 70000], months: [24, 48, 60] },
+  brake_fluid_change: { months: [12, 24, 36] },
+  air_filter_change: { km: [20000, 40000, 60000], months: [12, 24, 36] },
+  cabin_air_filter_change: { km: [10000, 15000, 20000], months: [6, 12, 24] },
+  spark_plug_change: { km: [20000, 50000, 100000], months: [24, 60, 120] },
   inspection_12m: { months: [6, 12, 24] },
   inspection_24m: { months: [12, 24, 36] },
   periodic_inspection: { months: [3, 6, 12] },
@@ -617,7 +625,7 @@ export default function MyPage() {
       const { data, error } = await fetchAllRows(() =>
         supabase
           .from("records")
-          .select("date, category, sub_category, amount, odo_at_record, fuel_amount, fuel_unit_price, fill_type, memo, cars!inner(name, fuel_type, status)")
+          .select("date, category, sub_category, amount, odo_at_record, fuel_amount, fuel_unit_price, fill_type, shop_name, memo, cars!inner(name, fuel_type, status)")
           .eq("user_id", user.id)
           .in("cars.status", STATS_CAR_STATUSES)
           .order("date", { ascending: false })
@@ -666,12 +674,12 @@ export default function MyPage() {
         </SettingsCardSkeleton>
         <SettingsCardSkeleton titleWidth="w-32">
           <div className="space-y-5">
-            {[4, 3, 3].map((count, ci) => (
-              <div key={ci}>
+            {MAINT_CATEGORIES.map((category) => (
+              <div key={category.key}>
                 <SkeletonText size="11px" className="w-20 mb-2" />
                 <ListGroup>
-                  {[...Array(count)].map((_, i) => (
-                    <div key={i} className="flex items-center gap-3 px-1 py-3">
+                  {category.items.map((key) => (
+                    <div key={key} className="flex items-center gap-3 px-1 py-3">
                       <Skeleton className="h-[18px] w-[18px] rounded-full shrink-0" />
                       <div className="flex-1 min-w-0 space-y-1">
                         <SkeletonText size="sm" className="w-28" />

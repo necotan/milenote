@@ -11,6 +11,7 @@ export type ExportRecord = {
   fuel_amount: number | null
   fuel_unit_price: number | null
   fill_type: FillType | null
+  shop_name: string | null
   memo: string | null
   cars: { name: string; fuel_type: string | null } | null
 }
@@ -50,6 +51,7 @@ export function recordsToCsv(records: ExportRecord[], t: TFunc): string {
     t("mypage.export_col_fill_type"),
     t("mypage.export_col_fuel"),
     t("mypage.export_col_unit_price"),
+    t("mypage.export_col_shop_name"),
     t("mypage.export_col_memo"),
   ]
 
@@ -70,6 +72,7 @@ export function recordsToCsv(records: ExportRecord[], t: TFunc): string {
       r.fill_type ? t(getFillTypeLabelKey(r.fill_type, unit)) : "",
       fuel,
       r.fuel_unit_price ?? "",
+      r.shop_name ?? "",
       r.memo ?? "",
     ]
   })

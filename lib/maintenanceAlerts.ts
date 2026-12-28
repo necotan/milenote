@@ -1,4 +1,4 @@
-import { Wrench, Droplet, Filter, Cog, Snowflake, RefreshCw, BatteryFull, Disc, ClipboardCheck, CarFront, type LucideIcon } from "lucide-react"
+import { Wrench, Droplet, Filter, Cog, Snowflake, RefreshCw, BatteryFull, Disc, ClipboardCheck, CarFront, Droplets, AirVent, Wind, Zap, type LucideIcon } from "lucide-react"
 
 export type MaintSetting = { km: number; months: number; months_only?: boolean; enabled?: boolean }
 export type MaintSettings = Record<string, MaintSetting>
@@ -44,6 +44,10 @@ const MAINT_STYLE_CONFIG: Record<string, { icon: LucideIcon; color: string }> = 
   "tire_rotation": { icon: RefreshCw, color: "text-green-500" },
   "battery_change": { icon: BatteryFull, color: "text-red-500" },
   "brake_pad_change": { icon: Disc, color: "text-rose-500" },
+  "brake_fluid_change": { icon: Droplets, color: "text-yellow-500" },
+  "air_filter_change": { icon: Wind, color: "text-sky-500" },
+  "cabin_air_filter_change": { icon: AirVent, color: "text-emerald-500" },
+  "spark_plug_change": { icon: Zap, color: "text-amber-500" },
   "inspection_12m": { icon: ClipboardCheck, color: "text-indigo-500" },
   "inspection_24m": { icon: ClipboardCheck, color: "text-teal-500" },
   "periodic_inspection": { icon: ClipboardCheck, color: "text-violet-500" },
@@ -58,6 +62,12 @@ export const DEFAULT_MAINT_SETTINGS: MaintSettings = {
   "battery_change": { km: 30000, months: 24 },
   "brake_pad_change": { km: 50000, months: 48 },
   "coolant_change": { km: 40000, months: 24 },
+  // ブレーキフルードは走行距離よりも吸湿による経年劣化で交換時期が決まる
+  "brake_fluid_change": { km: 0, months: 24, months_only: true },
+  "air_filter_change": { km: 40000, months: 36 },
+  "cabin_air_filter_change": { km: 10000, months: 12 },
+  // 近年の車に多い長寿命タイプを基準にする。通常のプラグの車はマイページで短くできる
+  "spark_plug_change": { km: 100000, months: 120 },
   "inspection_12m": { km: 0, months: 12, months_only: true },
   "inspection_24m": { km: 0, months: 24, months_only: true },
   "periodic_inspection": { km: 0, months: 6, months_only: true },

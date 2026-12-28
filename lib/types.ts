@@ -44,6 +44,7 @@ export type CarRecord = {
   date: string
   memo: string | null
   created_at: string
+  shop_name: string | null
   entry_ic: string | null
   exit_ic: string | null
   interval_months: number | null

@@ -112,6 +112,8 @@ type RecordFormProps = {
   fuelUnitPrice: string
   fillType: FillType
   setFillType: (value: FillType) => void
+  shopName: string
+  setShopName: (value: string) => void
   memo: string
   setMemo: (value: string) => void
   onFuelFieldChange: (field: FuelCalcField, value: string) => void
@@ -144,6 +146,7 @@ const RecordForm = ({
   fuelAmount,
   fuelUnitPrice,
   fillType, setFillType,
+  shopName, setShopName,
   memo, setMemo,
   onFuelFieldChange,
   onReceiptScanned,
@@ -360,6 +363,10 @@ const RecordForm = ({
 
         <FormSection divided>
           <div className="space-y-2">
+            <Label>{t("records.shop_name")}</Label>
+            <Input type="text" maxLength={100} value={shopName} onChange={e => setShopName(e.target.value)} placeholder={t("records.shop_name_placeholder")} className="bg-white dark:bg-card border-slate-200 dark:border-border focus:border-slate-400 placeholder:text-slate-300 dark:placeholder:text-muted-foreground" />
+          </div>
+          <div className="space-y-2">
             <Label>{t("common.memo")}</Label>
             <Textarea value={memo} onChange={e => setMemo(e.target.value)} placeholder={t("records.memo_placeholder")} className="resize-none bg-white dark:bg-card border-slate-200 dark:border-border focus:border-slate-400" />
           </div>
@@ -415,6 +422,7 @@ function RecordsPageInner() {
   const [fuelUnitPrice, setFuelUnitPrice] = useState("")
   const [fillType, setFillType] = useState<FillType>("full")
   const [date, setDate] = useState(() => toISODate(new Date()))
+  const [shopName, setShopName] = useState("")
   const [memo, setMemo] = useState("")
 
   const [entryIc, setEntryIc] = useState("")
@@ -568,7 +576,7 @@ function RecordsPageInner() {
     setIsAdding(false)
     setEditRecordId(null)
     scrollToPageTop()
-    setAmount(""); setOdoAtRecord(""); setFuelAmount(""); setFuelUnitPrice(""); setFillType("full"); setMemo("")
+    setAmount(""); setOdoAtRecord(""); setFuelAmount(""); setFuelUnitPrice(""); setFillType("full"); setShopName(""); setMemo("")
     setEntryIc(""); setExitIc("")
     setIntervalMonths("")
     setIncludesCompulsoryInsurance(false)
@@ -606,6 +614,7 @@ function RecordsPageInner() {
       fuel_unit_price: category === "fuel" ? parseOptionalNumber(fuelUnitPrice) : null,
       fill_type: category === "fuel" ? fillType : null,
       date,
+      shop_name: shopName.trim() || null,
       memo: memo || null,
       entry_ic: category === "highway" ? (entryIc || null) : null,
       exit_ic: category === "highway" ? (exitIc || null) : null,
@@ -668,6 +677,7 @@ function RecordsPageInner() {
     setIntervalMonths(record.interval_months ? String(record.interval_months) : "")
     setIncludesCompulsoryInsurance(!!record.includes_compulsory_insurance)
     setInspectionExpiryDate(record.inspection_expiry_date || "")
+    setShopName(record.shop_name || "")
     setMemo(record.memo || "")
   }
 
@@ -829,6 +839,7 @@ function RecordsPageInner() {
           fuelAmount={fuelAmount}
           fuelUnitPrice={fuelUnitPrice}
           fillType={fillType} setFillType={setFillType}
+          shopName={shopName} setShopName={setShopName}
           memo={memo} setMemo={setMemo}
           onFuelFieldChange={handleFuelFieldChange}
           onReceiptScanned={handleReceiptScanned}
