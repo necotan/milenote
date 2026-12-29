@@ -11,6 +11,8 @@ export type Car = {
   model_code: string | null
   year: number | null
   fuel_type: string | null
+  /** 単位は fuel_type で決まり、EVだけ Wh/km。計算には catalogToEconomy（lib/fuelEconomy.ts）で揃えて使う */
+  catalog_fuel_economy: number | null
   color: string | null
   grade: string | null
   current_odo: number

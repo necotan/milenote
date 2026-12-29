@@ -33,7 +33,7 @@ import { DEFAULT_IMAGE_POSITION_X, DEFAULT_IMAGE_POSITION_Y, DEFAULT_IMAGE_SCALE
 import type { Car } from "@/lib/types"
 import { sumRecordAmountByCar, getCarTotalCost } from "@/lib/carTotals"
 import { stripImageMetadata } from "@/utils/stripImageMetadata"
-import { FUEL_TYPES } from "@/lib/fuelTypes"
+import { FUEL_TYPES, getFuelUnit } from "@/lib/fuelTypes"
 import { saveOdoUpdate } from "@/lib/carOdo"
 import { toISODate } from "@/lib/date/calendar"
 
@@ -86,6 +86,7 @@ export default function GaragePage() {
   const [grade, setGrade] = useState("")
   const [color, setColor] = useState("")
   const [fuelType, setFuelType] = useState("regular")
+  const [catalogFuelEconomy, setCatalogFuelEconomy] = useState("")
   const [currentOdo, setCurrentOdo] = useState("")
   const [firstRegistrationDate, setFirstRegistrationDate] = useState("")
   const [inspectionExpiryDate, setInspectionExpiryDate] = useState("")
@@ -100,11 +101,23 @@ export default function GaragePage() {
     setEditCarId(null)
     scrollToPageTop()
     setName(""); setMaker(""); setModelCode(""); setYear("");
-    setGrade(""); setColor(""); setFuelType("regular"); setCurrentOdo("");
+    setGrade(""); setColor(""); setFuelType("regular"); setCatalogFuelEconomy(""); setCurrentOdo("");
     setFirstRegistrationDate(""); setInspectionExpiryDate(""); setPurchaseDate(""); setPurchaseOdo("");
     setPurchasePrice(""); setIncludePriceInCost(false);
     setCarStatus("active")
   }
+
+  const handleFuelTypeChange = (next: string) => {
+    // 単位が変わると、入力済みの数値は別の燃費を表してしまう
+    if (getFuelUnit(next) !== getFuelUnit(fuelType)) setCatalogFuelEconomy("")
+    setFuelType(next)
+  }
+
+  const catalogFuelEconomyField = {
+    l: { label: t("garage.catalog_fuel_economy"), placeholder: "15.8" },
+    kwh: { label: t("garage.catalog_fuel_economy_kwh"), placeholder: "125" },
+    kg: { label: t("garage.catalog_fuel_economy_kg"), placeholder: "152" },
+  }[getFuelUnit(fuelType)]
 
   const handleAddCar = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -117,6 +130,7 @@ export default function GaragePage() {
       const { data: newCar, error } = await supabase.from("cars").insert({
         user_id: user.id, name, maker, model_code: modelCode,
         year: parseInt(year) || null, grade, color, fuel_type: fuelType,
+        catalog_fuel_economy: parseFloat(catalogFuelEconomy) || null,
         current_odo: newOdo,
         first_registration_date: firstRegistrationDate ? `${firstRegistrationDate}-01` : null,
         inspection_expiry_date: inspectionExpiryDate || null,
@@ -154,6 +168,7 @@ export default function GaragePage() {
     setGrade(car.grade || "")
     setColor(car.color || "")
     setFuelType(car.fuel_type || "regular")
+    setCatalogFuelEconomy(car.catalog_fuel_economy ? String(car.catalog_fuel_economy) : "")
     setCurrentOdo(car.current_odo ? String(car.current_odo) : "")
     setFirstRegistrationDate(car.first_registration_date ? car.first_registration_date.substring(0, 7) : "")
     setInspectionExpiryDate(car.inspection_expiry_date || "")
@@ -201,6 +216,7 @@ export default function GaragePage() {
       const { error } = await supabase.from("cars").update({
         name, maker, model_code: modelCode,
         year: parseInt(year) || null, grade, color, fuel_type: fuelType,
+        catalog_fuel_economy: parseFloat(catalogFuelEconomy) || null,
         first_registration_date: firstRegistrationDate ? `${firstRegistrationDate}-01` : null,
         inspection_expiry_date: inspectionExpiryDate || null,
         purchase_date: purchaseDate || null,
@@ -397,7 +413,7 @@ export default function GaragePage() {
                       <div className="space-y-1"><Label className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("garage.body_color")}</Label><Input placeholder={t("garage.body_color_placeholder")} value={color} onChange={(e) => setColor(e.target.value)} className="bg-white dark:bg-card border-slate-200 dark:border-border focus:border-slate-400 placeholder:text-slate-300 dark:placeholder:text-muted-foreground" /></div>
                       <div className="space-y-1">
                         <Label className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{t("garage.fuel_type")}</Label>
-                        <Select value={fuelType} onValueChange={setFuelType}>
+                        <Select value={fuelType} onValueChange={handleFuelTypeChange}>
                           <SelectTrigger className="w-full bg-white dark:bg-card border-slate-200 dark:border-border focus:border-slate-400"><SelectValue placeholder={t("garage.select_fuel_type")} /></SelectTrigger>
                           <SelectContent>
                             {FUEL_TYPES.map(key => (
@@ -405,6 +421,11 @@ export default function GaragePage() {
                             ))}
                           </SelectContent>
                         </Select>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-medium text-slate-600 dark:text-muted-foreground">{catalogFuelEconomyField.label}</Label>
+                        <NumberInput decimal placeholder={catalogFuelEconomyField.placeholder} value={catalogFuelEconomy} onValueChange={setCatalogFuelEconomy} className="bg-white dark:bg-card border-slate-200 dark:border-border focus:border-slate-400 placeholder:text-slate-300 dark:placeholder:text-muted-foreground" />
+                        <p className="text-[11px] text-slate-500 dark:text-muted-foreground">{t("garage.catalog_fuel_economy_hint")}</p>
                       </div>
                     </div>
                   </FormSection>

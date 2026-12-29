@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CategoryBreakdownCard } from "@/components/CategoryBreakdownCard"
+import { FuelEconomyCard } from "@/components/FuelEconomyCard"
 import { FuelSummaryCard } from "@/components/FuelSummaryCard"
 import { MonthlyTrendCard } from "@/components/MonthlyTrendCard"
 import { YearlyTrendCard } from "@/components/YearlyTrendCard"
@@ -15,9 +16,12 @@ import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
 import { filterByStatsCars, filterStatsCars } from "@/lib/carStatus"
 import { useRecords } from "@/lib/hooks/useRecords"
+import { useOdoLogs } from "@/lib/hooks/useOdoLogs"
 import { useMonthlyRange } from "@/lib/hooks/useMonthlyRange"
 import { usePeriodFilter } from "@/lib/hooks/usePeriodFilter"
+import { getCarFuelEconomy, getFueledCars } from "@/lib/fuelEconomy"
 import { summarizeFuelRecords } from "@/lib/fuelStats"
+import { getFuelUnit } from "@/lib/fuelTypes"
 
 const CATEGORY_MAP_COLORFUL: Record<string, { color: string }> = {
   fuel: { color: "#3b82f6" },
@@ -50,8 +54,9 @@ export default function StatsPage() {
   const userId = user?.id ?? null
   const { cars: allCars, isLoading: carsLoading } = useCars(userId)
   const { records: allRecords, isLoading: recordsLoading } = useRecords(userId)
+  const { odoLogs, isLoading: odoLogsLoading } = useOdoLogs(userId)
 
-  const loading = userLoading || (!!userId && (carsLoading || recordsLoading))
+  const loading = userLoading || (!!userId && (carsLoading || recordsLoading || odoLogsLoading))
 
   const statsCars = useMemo(() => filterStatsCars(allCars), [allCars])
   const records = useMemo(
@@ -82,7 +87,8 @@ export default function StatsPage() {
   }, [])
 
   const categoryPeriod = usePeriodFilter(records)
-  const { range: monthlyRange, selectRange: selectMonthlyRange } = useMonthlyRange()
+  const { range: monthlyRange, selectRange: selectMonthlyRange } = useMonthlyRange("milenote_monthly_range", "6m")
+  const { range: fuelEconomyRange, selectRange: selectFuelEconomyRange } = useMonthlyRange("milenote_fuel_economy_range", "1y")
 
   const activeCategoryMap = isColorful ? CATEGORY_MAP_COLORFUL : CATEGORY_MAP_BLUE
 
@@ -96,6 +102,13 @@ export default function StatsPage() {
     () => summarizeFuelRecords(records, carFuelTypes),
     [records, carFuelTypes]
   )
+
+  // 給油サマリーは全車の合計なので、どの車の燃費か分かる1台だけのときに限って平均燃費を並べる
+  const summaryFuelEconomy = useMemo(() => {
+    const fueledCars = getFueledCars(statsCars, records)
+    if (fueledCars.length !== 1 || getFuelUnit(fueledCars[0].fuel_type) !== "l") return null
+    return getCarFuelEconomy(fueledCars[0], records, odoLogs).average
+  }, [statsCars, records, odoLogs])
 
   // ローディング状態の表示（タイトルは即時表示し、コンテンツのみスケルトン）
   if (loading) return (
@@ -212,9 +225,17 @@ export default function StatsPage() {
             </CardContent>
           </Card>
 
-          <FuelSummaryCard unit="l" summary={fuelByUnit.l} co2Emission={co2Emission} />
+          <FuelSummaryCard unit="l" summary={fuelByUnit.l} co2Emission={co2Emission} avgFuelEconomy={summaryFuelEconomy} />
           {fuelByUnit.kwh.count > 0 && <FuelSummaryCard unit="kwh" summary={fuelByUnit.kwh} />}
           {fuelByUnit.kg.count > 0 && <FuelSummaryCard unit="kg" summary={fuelByUnit.kg} />}
+          <FuelEconomyCard
+            cars={statsCars}
+            records={records}
+            odoLogs={odoLogs}
+            showAverage={summaryFuelEconomy === null}
+            range={fuelEconomyRange}
+            onRangeChange={selectFuelEconomyRange}
+          />
         </TabsContent>
 
         <TabsContent value="cost" className="space-y-6 outline-none">
