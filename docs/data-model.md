@@ -36,6 +36,7 @@ Constraints are the last line of validation. Keep them in sync with the UI.
 
   Adding a value to one of these lists needs a migration that updates the constraint, or saves fail.
 - `cars.fuel_type` has no constraint; `FUEL_TYPES` in `lib/fuelTypes.ts` is the only list.
+- `cars.catalog_fuel_economy` must be `> 0` or null. Its unit follows `fuel_type`: Wh/km for `ev`, km/kg for `hydrogen`, km/L for the rest. Convert it with `catalogToEconomy` in `lib/fuelEconomy.ts` before comparing.
 
 ## Server-side logic
 
