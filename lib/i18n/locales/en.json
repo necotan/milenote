@@ -337,8 +337,6 @@
     "total_fuel_cost": "Total Fuel Cost",
     "avg_unit_price": "Avg. Unit Price",
     "co2_emission": "CO₂ Emissions",
-    "co2_note": "Gasoline 2.32 / Diesel 2.62 kg-CO₂/L",
-    "co2_note_tooltip": "EV & FCV are excluded since they emit no CO₂ while driving (tracked separately in the charging summary)",
     "unit_liter": "L",
     "unit_count_times": "times",
     "unit_yen_per_liter": "¥/L",
@@ -356,7 +354,16 @@
     "hydrogen_count": "Refuels",
     "total_hydrogen_cost": "Total Hydrogen Cost",
     "avg_hydrogen_unit_price": "Avg. Price",
-    "unit_yen_per_kg": "¥/kg"
+    "unit_yen_per_kg": "¥/kg",
+    "fuel_economy": "Fuel Economy Trend",
+    "energy_economy": "Energy Economy Trend",
+    "avg_fuel_economy": "Avg. Fuel Economy",
+    "avg_energy_economy": "Avg. Energy Economy",
+    "unit_km_per_liter": "km/L",
+    "unit_km_per_kwh": "km/kWh",
+    "unit_km_per_kg": "km/kg",
+    "fuel_economy_empty": "Record two full refuels with the odometer reading to see this",
+    "energy_economy_empty": "Record two full charges with the odometer reading to see this"
   },
   "mypage": {
     "title": "My Page",

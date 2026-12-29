@@ -1,5 +1,6 @@
 import type { FuelUnit } from "@/lib/fuelTypes"
 import type { Car, CarRecord, OdoLog } from "@/lib/types"
+import { getFuelUnit } from "./fuelTypes.ts"
 
 type EconomyCar = Pick<Car, "id" | "purchase_date" | "purchase_odo">
 type EconomyRecord = Pick<CarRecord, "car_id" | "category" | "date" | "created_at" | "odo_at_record" | "fuel_amount" | "fill_type">
@@ -17,7 +18,8 @@ export type FuelEconomySegment = {
 }
 
 // 給油を1回記録し忘れると燃費は約2倍に見える。倍率は、季節などによる変動を残しつつそれを除ける値にしている
-const CATALOG_RATIO = { min: 0.3, max: 1.3 }
+// 高速中心の区間はカタログ値の1.3倍を超えることがある
+const CATALOG_RATIO = { min: 0.3, max: 1.5 }
 const USUAL_RATIO = { min: 0.5, max: 1.6 }
 
 // 区間が少ないと、中央値そのものが外れ値になりやすい
@@ -139,18 +141,38 @@ export function calcFuelEconomySegments({ car, records, odoLogs, catalogEconomy 
   return markOutliers(segments, catalogEconomy)
 }
 
-/** 外れ値を除いた平均燃費（合計距離 / 合計給油量）と、除いた区間の数。有効な区間がなければ average は null */
-export function summarizeFuelEconomy(segments: FuelEconomySegment[]): { average: number | null; excludedCount: number } {
+/** 外れ値を除いた平均燃費（合計距離 / 合計給油量）。有効な区間がなければ null */
+export function averageFuelEconomy(segments: FuelEconomySegment[]): number | null {
   let distance = 0
   let fuel = 0
-  let excludedCount = 0
   for (const segment of segments) {
-    if (segment.isOutlier) {
-      excludedCount += 1
-      continue
-    }
+    if (segment.isOutlier) continue
     distance += segment.distance
     fuel += segment.fuel
   }
-  return { average: fuel > 0 ? distance / fuel : null, excludedCount }
+  return fuel > 0 ? distance / fuel : null
+}
+
+/** 給油の記録がある車を、最後に給油した日が新しい順に返す */
+export function getFueledCars<T extends Pick<Car, "id">>(cars: T[], records: Pick<CarRecord, "car_id" | "category" | "date">[]): T[] {
+  const lastFillDates = new Map<string, string>()
+  for (const r of records) {
+    if (r.category !== "fuel") continue
+    const last = lastFillDates.get(r.car_id)
+    if (!last || r.date > last) lastFillDates.set(r.car_id, r.date)
+  }
+  return cars
+    .filter(c => lastFillDates.has(c.id))
+    .sort((a, b) => lastFillDates.get(b.id)!.localeCompare(lastFillDates.get(a.id)!))
+}
+
+/** 1台分の燃費を、車に登録されたカタログ燃費も使ってまとめて計算する。全期間・全カテゴリの記録を渡すこと */
+export function getCarFuelEconomy(
+  car: EconomyCar & Pick<Car, "fuel_type" | "catalog_fuel_economy">,
+  records: EconomyRecord[],
+  odoLogs: EconomyOdoLog[],
+) {
+  const catalogEconomy = catalogToEconomy(car.catalog_fuel_economy, getFuelUnit(car.fuel_type))
+  const segments = calcFuelEconomySegments({ car, records, odoLogs, catalogEconomy })
+  return { segments, average: averageFuelEconomy(segments) }
 }

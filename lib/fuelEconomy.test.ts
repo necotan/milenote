@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { calcFuelEconomySegments, catalogToEconomy, summarizeFuelEconomy } from "./fuelEconomy.ts"
+import { averageFuelEconomy, calcFuelEconomySegments, catalogToEconomy } from "./fuelEconomy.ts"
 
 type Input = Parameters<typeof calcFuelEconomySegments>[0]
 type RecordInput = Input["records"][number]
@@ -83,7 +83,11 @@ test("a decreasing odometer restarts from the lower value", () => {
 
 test("catalog value finds outliers even with few segments", () => {
   assert.deepEqual(outliers([15, 30]), [])
-  assert.deepEqual(outliers([15, 30, 5], 20), [1, 2])
+  assert.deepEqual(outliers([15, 32, 5], 20), [1, 2])
+})
+
+test("a highway trip above the catalog value is kept", () => {
+  assert.deepEqual(outliers([11.7, 11.2, 16.6, 12.4, 8.5], 12.4), [])
 })
 
 test("usual economy finds a missed fill that the catalog value cannot", () => {
@@ -92,7 +96,7 @@ test("usual economy finds a missed fill that the catalog value cannot", () => {
 })
 
 test("catalog value still applies when missed fills distort the usual economy", () => {
-  assert.deepEqual(outliers([30, 30, 15, 30, 30], 20), [0, 1, 3, 4])
+  assert.deepEqual(outliers([32, 32, 17, 32, 32], 20), [0, 1, 3, 4])
 })
 
 test("a lasting change in economy is not treated as outliers", () => {
@@ -101,12 +105,12 @@ test("a lasting change in economy is not treated as outliers", () => {
 
 test("average is total distance over total fuel without outliers", () => {
   const segment = { startDate: "2026-01-01", endDate: "2026-01-10", isOutlier: false }
-  assert.deepEqual(summarizeFuelEconomy([
+  assert.equal(averageFuelEconomy([
     { ...segment, distance: 100, fuel: 10, economy: 10 },
     { ...segment, distance: 600, fuel: 30, economy: 20 },
     { ...segment, distance: 900, fuel: 10, economy: 90, isOutlier: true },
-  ]), { average: 17.5, excludedCount: 1 })
-  assert.deepEqual(summarizeFuelEconomy([]), { average: null, excludedCount: 0 })
+  ]), 17.5)
+  assert.equal(averageFuelEconomy([]), null)
 })
 
 test("EV catalog value is converted from Wh/km", () => {

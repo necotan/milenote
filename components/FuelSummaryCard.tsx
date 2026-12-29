@@ -1,5 +1,3 @@
-import type { ReactElement } from "react"
-import { Info } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { FuelSummary } from "@/lib/fuelStats"
 import type { FuelUnit } from "@/lib/fuelTypes"
@@ -36,12 +34,11 @@ const LABEL_KEYS = {
 } satisfies Record<FuelUnit, Record<string, string>>
 
 function BentoTile({
-  label, value, unit, note, className = "",
+  label, value, unit, className = "",
 }: {
   label: string
   value: string
   unit: string
-  note?: ReactElement
   className?: string
 }) {
   return (
@@ -57,16 +54,17 @@ function BentoTile({
           </span>
         )}
       </div>
-      {note && <div className="mt-1.5">{note}</div>}
     </div>
   )
 }
 
-export function FuelSummaryCard({ unit, summary, co2Emission }: {
+export function FuelSummaryCard({ unit, summary, co2Emission, avgFuelEconomy = null }: {
   unit: FuelUnit
   summary: FuelSummary
   /** 渡したときだけCO₂排出量(kg)のタイルを表示する */
   co2Emission?: number
+  /** ガソリン車などの平均燃費 (km/L)。CO₂排出量の隣に表示する */
+  avgFuelEconomy?: number | null
 }) {
   const { t } = useTranslation()
   const keys = LABEL_KEYS[unit]
@@ -88,21 +86,19 @@ export function FuelSummaryCard({ unit, summary, co2Emission }: {
             value={Math.round(summary.avgUnitPrice).toLocaleString()}
             unit={t(keys.priceUnit)}
           />
-          {/* 1枠だけ余るため2列分を使って1行にまとめる */}
           {co2Emission !== undefined && (
             <BentoTile
               label={t("stats.co2_emission")}
               value={Math.round(co2Emission).toLocaleString()}
               unit={t("stats.unit_kg")}
-              className="col-span-2"
-              note={
-                <p className="text-[11px] text-slate-500 dark:text-muted-foreground flex items-center gap-1">
-                  <span title={t("stats.co2_note_tooltip")}>
-                    <Info size={11} className="text-slate-500 dark:text-muted-foreground cursor-help shrink-0" />
-                  </span>
-                  {t("stats.co2_note")}
-                </p>
-              }
+              className={avgFuelEconomy === null ? "col-span-2" : ""}
+            />
+          )}
+          {avgFuelEconomy !== null && (
+            <BentoTile
+              label={t("stats.avg_fuel_economy")}
+              value={avgFuelEconomy.toFixed(1)}
+              unit={t("stats.unit_km_per_liter")}
             />
           )}
         </div>

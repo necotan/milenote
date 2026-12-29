@@ -337,8 +337,6 @@
     "total_fuel_cost": "累計給油代",
     "avg_unit_price": "平均単価",
     "co2_emission": "CO₂排出量",
-    "co2_note": "ガソリン2.32 / 軽油2.62 kg-CO₂/L",
-    "co2_note_tooltip": "EV・FCVは走行時のCO₂排出がゼロのため対象外です（充電サマリーで別途集計）",
     "unit_liter": "L",
     "unit_count_times": "回",
     "unit_yen_per_liter": "円/L",
@@ -356,7 +354,16 @@
     "hydrogen_count": "充填回数",
     "total_hydrogen_cost": "累計充填代",
     "avg_hydrogen_unit_price": "平均単価",
-    "unit_yen_per_kg": "円/kg"
+    "unit_yen_per_kg": "円/kg",
+    "fuel_economy": "燃費推移",
+    "energy_economy": "電費推移",
+    "avg_fuel_economy": "平均燃費",
+    "avg_energy_economy": "平均電費",
+    "unit_km_per_liter": "km/L",
+    "unit_km_per_kwh": "km/kWh",
+    "unit_km_per_kg": "km/kg",
+    "fuel_economy_empty": "走行距離を入力した満タン給油を2回記録すると表示されます",
+    "energy_economy_empty": "走行距離を入力した満充電を2回記録すると表示されます"
   },
   "mypage": {
     "title": "マイページ",

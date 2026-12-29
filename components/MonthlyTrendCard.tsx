@@ -1,8 +1,8 @@
 import { memo, useCallback, useMemo } from "react"
 import { BarChart3 } from "lucide-react"
 import { CategoryBarChart } from "@/components/CategoryBarChart"
+import { MonthlyRangeToggle } from "@/components/MonthlyRangeToggle"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { SegmentedToggle } from "@/components/ui/SegmentedToggle"
 import { getPresentCategories, sumByPeriodAndCategory } from "@/lib/categoryTotals"
 import { MONTHLY_RANGE_MONTHS } from "@/lib/hooks/useMonthlyRange"
 import type { MonthlyRange } from "@/lib/hooks/useMonthlyRange"
@@ -62,16 +62,7 @@ export const MonthlyTrendCard = memo(function MonthlyTrendCard({ records, colors
         </CardTitle>
       </CardHeader>
       <div className="flex px-4 pb-2">
-        <SegmentedToggle
-          value={range}
-          onChange={onRangeChange}
-          options={[
-            { value: "6m", label: t("stats.monthly_range_6m") },
-            { value: "1y", label: t("stats.monthly_range_1y") },
-            { value: "2y", label: t("stats.monthly_range_2y") },
-            { value: "3y", label: t("stats.monthly_range_3y") },
-          ]}
-        />
+        <MonthlyRangeToggle value={range} onChange={onRangeChange} />
       </div>
       <CardContent className="h-[21rem] p-4 pt-0">
         {records.length === 0 ? (
