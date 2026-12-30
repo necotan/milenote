@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { Fuel } from "lucide-react"
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import type { TooltipContentProps } from "recharts"
+import { CartesianGrid, Line, LineChart, LineDrawShape, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import type { LineDrawShapeProps, TooltipContentProps } from "recharts"
 import { MonthlyRangeToggle } from "@/components/MonthlyRangeToggle"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -23,6 +23,7 @@ const DAY_MS = 86400000
 const TICK_COUNT = 4
 // これより点が多いと丸が重なって線が読めなくなる
 const MAX_DOTS = 30
+const DOT_PROPS = { r: 3, fill: LINE_COLOR, strokeWidth: 0 }
 
 const LABEL_KEYS = {
   l: {
@@ -71,6 +72,28 @@ function FuelEconomyTooltip({ active, payload, unit }: Pick<TooltipContentProps,
         {point.distance.toLocaleString()} {t("stats.unit_km")} / {point.fuel.toFixed(1)} {t(keys.fuelUnit)}
       </p>
     </div>
+  )
+}
+
+// Line の dot は線が伸びる前にすべて描かれるため、線の先端が届いた点から順に描く
+function LineWithDots(props: LineDrawShapeProps) {
+  const { points = [], visibleLength } = props
+  const reachedPoints: typeof points[number][] = []
+  let length = 0
+  for (const [i, point] of points.entries()) {
+    const prev = points[i - 1]
+    if (prev) length += Math.hypot((point.x ?? 0) - (prev.x ?? 0), (point.y ?? 0) - (prev.y ?? 0))
+    // 描画アニメーション中でなければ visibleLength は null になる
+    if (visibleLength != null && length > visibleLength) break
+    reachedPoints.push(point)
+  }
+  return (
+    <>
+      <LineDrawShape {...props} />
+      {reachedPoints.map((point, i) => (
+        <circle key={i} cx={point.x ?? undefined} cy={point.y ?? undefined} {...DOT_PROPS} />
+      ))}
+    </>
   )
 }
 
@@ -124,7 +147,9 @@ function FuelEconomyChart({ segments, unit }: {
           type="linear"
           stroke={LINE_COLOR}
           strokeWidth={2}
-          dot={data.length <= MAX_DOTS ? { r: 3, fill: LINE_COLOR, strokeWidth: 0 } : false}
+          shape={data.length <= MAX_DOTS ? LineWithDots : LineDrawShape}
+          // 点が1つだけだと線がなく、shape は呼ばれない
+          dot={data.length === 1 ? DOT_PROPS : false}
           activeDot={{ r: 5, strokeWidth: 0 }}
           animationDuration={600}
         />
