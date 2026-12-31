@@ -26,6 +26,8 @@
 - **Car maintenance costs**: Track fuel, insurance, inspections, maintenance, and other car expenses in one place
 - **Recurring expenses**: Record and manage regular payments such as subscriptions and loans
 - **Receipt scan**: Read the fuel volume, unit price, and total from a fuel receipt photo and fill in the form. The photo is read on the device and never uploaded
+- **Maintenance alerts**: See in the app when oil changes, vehicle inspections (shaken), and other maintenance are due, based on distance and time
+- **Fuel economy**: Calculate fuel economy from full-tank refuels and see the average and trend
 - **Stats and charts**: See monthly and yearly spending in charts
 - **Responsive**: UI/UX designed to work well on both smartphones and PCs
 
