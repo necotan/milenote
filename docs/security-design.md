@@ -48,4 +48,3 @@ Security decisions and the rules that keep them true. Report vulnerabilities as 
 ## Open issues
 
 - **CSP `script-src` with nonces needs re-evaluation.** It was deferred because the app has almost no XSS entry points and nonces required splitting the client-only root layout. That split has since happened (`app/layout.tsx` is a Server Component wrapping `AppShell`), so the cost is lower. Remaining costs: nonces force every route to render dynamically, and the `next-themes` inline script needs the nonce. Also revisit this when adding `dangerouslySetInnerHTML`, user-supplied HTML, or third-party scripts.
-- **Storage write policies are not in the migrations.** Only the `SELECT` policy on `storage.objects` is defined in `supabase/migrations/`. Uploads and deletes work, so the insert, update, and delete policies presumably exist only in the remote project. Confirm them with a read-only query and capture them in a migration.
