@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 import { mutate as globalMutate } from "swr"
 import { createClient } from "@/utils/supabase"
+import { getSessionUser } from "@/lib/hooks/useSupabaseUser"
 import { useTranslation } from "@/lib/i18n"
 import { toISODate } from "@/lib/date/calendar"
 import { toast } from "sonner"
@@ -17,7 +18,7 @@ export default function RecurringCostProcessor() {
     processed.current = true
 
     const processRecurringCosts = async () => {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = await getSessionUser()
       if (!user) return
 
       const { data, error } = await supabase.rpc("process_due_recurring_costs", {

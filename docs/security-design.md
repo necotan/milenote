@@ -17,6 +17,7 @@ Security decisions and the rules that keep them true. Report vulnerabilities as 
 
 - `proxy.ts` protects routes on the server: unauthenticated requests go to `/login`, and signed-in users on `/login` go to `/`. Public routes are defined once in `utils/publicRoutes.ts`.
 - `proxy.ts` must call `supabase.auth.getUser()`, which verifies the session with Supabase, not `getSession()`. Do not put other work between `createServerClient` and `getUser()`. Copy refreshed session cookies onto redirect responses.
+- Client code gets the user from `getSessionUser()` (`lib/hooks/useSupabaseUser.ts`), which reads the local session without verifying it. Use it only to fill in `user_id`; access control stays with RLS.
 - The client-side check in `components/AppShell.tsx` is a second layer and does not replace the proxy.
 - Auth screens never show Supabase's raw `error.message`; they map known errors to translated messages and show a generic one otherwise.
 - Minimum password length is 6, a deliberate choice. To change it, update the checks in `app/login/signup/page.tsx` and `app/reset-password/page.tsx`, both locale files, and the Supabase Auth setting together.

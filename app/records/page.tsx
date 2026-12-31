@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import { createClient } from "@/utils/supabase"
-import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
+import { getSessionUser, useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
 import { filterByStatsCars, filterInputCars } from "@/lib/carStatus"
 import { useRecords } from "@/lib/hooks/useRecords"
@@ -630,7 +630,7 @@ function RecordsPageInner() {
 
     setIsSubmitting(true)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = await getSessionUser()
       if (!user) return
 
       const { error: recordError } = await supabase.from("records").insert({ user_id: user.id, ...buildRecordFields() })
