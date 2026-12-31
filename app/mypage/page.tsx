@@ -29,7 +29,7 @@ import type { ExportRecord } from "@/lib/csvExport"
 import Footer from "@/components/ui/Footer"
 import { MAINT_CATEGORIES } from "@/lib/subcategories"
 import { DEFAULT_MAINT_SETTINGS, type MaintSetting, type MaintSettings } from "@/lib/maintenanceAlerts"
-import { signOutAndClearUser, useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
+import { getSessionUser, signOutAndClearUser, useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useUserProfile } from "@/lib/hooks/useUserProfile"
 
 const MAINT_ITEM_ICON: Record<string, LucideIcon> = {
@@ -620,7 +620,7 @@ export default function MyPage() {
   const handleExportCsv = async () => {
     setExporting(true)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = await getSessionUser()
       if (!user) return
       const { data, error } = await fetchAllRows(() =>
         supabase

@@ -21,6 +21,7 @@ import { ExpandableNote } from "@/components/ui/ExpandableNote"
 import { InfoAccordion } from "@/components/ui/InfoAccordion"
 import { X, Pencil, Trash2, Pause, Play, RepeatIcon, Wallet } from "lucide-react"
 import { toast } from "sonner"
+import { getSessionUser } from "@/lib/hooks/useSupabaseUser"
 import { useTranslation } from "@/lib/i18n"
 import { CATEGORIES } from "@/lib/recordCategories"
 import { SUB_CATEGORIES } from "@/lib/subcategories"
@@ -303,7 +304,7 @@ export default function RecurringTab({
     e.preventDefault()
     if (!carId) return alert(t("records.select_car_alert"))
 
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getSessionUser()
     if (!user) return
 
     if (editId) {

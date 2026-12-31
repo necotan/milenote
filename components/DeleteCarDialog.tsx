@@ -7,6 +7,7 @@ import type { Car } from "@/lib/types"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter, DialogActionButton } from "@/components/ui/dialog"
 import { toast } from "sonner"
+import { getSessionUser } from "@/lib/hooks/useSupabaseUser"
 import { useTranslation } from "@/lib/i18n"
 
 export function DeleteCarDialog({ car, recordCount, wishlistCount, onClose, onDeleted }: {
@@ -47,7 +48,7 @@ export function DeleteCarDialog({ car, recordCount, wishlistCount, onClose, onDe
 
     setDeleting(true)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = await getSessionUser()
       if (!user) return
 
       // Storage の車画像を削除する（過去にアップロードした孤立画像も car_id プレフィックスで一括削除）

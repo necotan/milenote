@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react"
 import { mutate as globalMutate } from "swr"
 import { createClient } from "@/utils/supabase"
-import { useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
+import { getSessionUser, useSupabaseUser } from "@/lib/hooks/useSupabaseUser"
 import { useCars } from "@/lib/hooks/useCars"
 import { useRecords } from "@/lib/hooks/useRecords"
 import { useWishlists } from "@/lib/hooks/useWishlists"
@@ -123,7 +123,7 @@ export default function GaragePage() {
     e.preventDefault()
     setSavingCar(true)
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const user = await getSessionUser()
       if (!user) return
 
       const newOdo = parseInt(currentOdo) || 0
@@ -263,7 +263,7 @@ export default function GaragePage() {
     }
 
     const toastId = toast.loading(t("garage.uploading_photo"))
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getSessionUser()
     if (!user) return
 
     // public バケットに保存するため、アップロード前に EXIF情報 を除去する
